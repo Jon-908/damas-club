@@ -1,0 +1,4460 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Damas Club — Damas Brasileiras Oficiais & 3 Praças RPG (8 Mesas Cada)</title>
+  <style>
+    :root {
+      --bg-dark: #0e1522;
+      --gold: #f5c85c;
+      --diamond: #38bdf8;
+      --cream: #f8fafc;
+      --muted: #9fb2cc;
+      --highlight: rgba(74, 222, 128, 0.94);
+      --capture-highlight: rgba(248, 113, 113, 0.96);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      user-select: none;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 50% 10%, rgba(56, 189, 248, 0.14), transparent 42%),
+        radial-gradient(circle at 50% 15%, #1e3252 0%, #090e17 100%);
+      color: var(--cream);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .device-frame {
+      width: 100%;
+      max-width: 1240px;
+      aspect-ratio: 16 / 9;
+      min-height: 640px;
+      background: linear-gradient(180deg, #131d30 0%, #0b121e 100%);
+      border-radius: 24px;
+      padding: 10px;
+      border: 3px solid #354e78;
+      box-shadow: 0 30px 72px rgba(0, 0, 0, 0.9), inset 0 1px 2px rgba(255, 255, 255, 0.12);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-viewport {
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+      background: #132033;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .view-layer {
+      position: absolute;
+      inset: 0;
+      display: none !important;
+    }
+
+    #plazaView.active { display: block !important; }
+
+    .panel-layer.active,
+    .board-stage.active,
+    .welcome-layer.active { display: flex !important; }
+
+    .welcome-layer {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.3), transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(245, 200, 92, 0.18), transparent 45%),
+        linear-gradient(160deg, #101a2c 0%, #0b121e 100%);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+      overflow-y: auto;
+    }
+
+    .welcome-card {
+      width: 100%;
+      max-width: 900px;
+      background: linear-gradient(180deg, #1c2d48 0%, #111c2e 100%);
+      border: 2px solid #456596;
+      border-radius: 20px;
+      padding: 18px 22px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .welcome-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(159, 178, 204, 0.2);
+      padding-bottom: 9px;
+    }
+
+    .brand-logo { display: flex; align-items: center; gap: 12px; }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(180deg, #ffe07d 0%, #c78816 100%);
+      color: #161006;
+      font-weight: 900;
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(245, 200, 92, 0.42), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+    }
+
+    .entry-mode-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .entry-mode-btn {
+      background: #0e1828;
+      border: 1.5px solid #3c5885;
+      border-radius: 11px;
+      padding: 8px 10px;
+      color: #e2e8f0;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+
+    .entry-mode-btn.active {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(245, 200, 92, 0.18) 0%, rgba(20, 34, 56, 0.92) 100%);
+      box-shadow: 0 0 14px rgba(245, 200, 92, 0.18);
+    }
+
+    .entry-mode-btn.google-mode.active {
+      border-color: #7dd3fc;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.2) 0%, rgba(20, 34, 56, 0.92) 100%);
+    }
+
+    .entry-mode-title {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .entry-mode-sub {
+      font-size: 0.63rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .welcome-grid {
+      display: grid;
+      grid-template-columns: 235px 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .welcome-preview {
+      background: radial-gradient(circle at top, #2c4773 0%, #131f33 100%);
+      border: 2px solid #4f72a8;
+      border-radius: 16px;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .big-avatar-ring {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      border: 3px solid var(--gold);
+      box-shadow: 0 0 22px rgba(245, 200, 92, 0.4), inset 0 2px 6px rgba(255, 255, 255, 0.25);
+    }
+
+    .top-bar-pool {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 54px;
+      background: linear-gradient(180deg, rgba(19, 31, 52, 0.98) 0%, rgba(10, 17, 29, 0.95) 100%);
+      border-bottom: 1.5px solid #354f78;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 35;
+      gap: 8px;
+    }
+
+    .profile-hud {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .avatar-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #2d4873 0%, #1b2c47 100%);
+      border: 2px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.18rem;
+      position: relative;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .level-pill {
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      font-size: 0.54rem;
+      font-weight: 900;
+      padding: 0 4px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .profile-name {
+      font-weight: 800;
+      font-size: 0.8rem;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+
+    .profile-rank {
+      font-size: 0.62rem;
+      color: #86efac;
+      font-weight: 700;
+    }
+
+    .top-right-hud {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .currency-pill {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: linear-gradient(180deg, #111b2e 0%, #0b1220 100%);
+      border: 1.5px solid #4f70a3;
+      border-radius: 999px;
+      padding: 3px 6px 3px 4px;
+      color: #fef08a;
+      font-weight: 800;
+      font-size: 0.76rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .currency-pill.diamond-pill {
+      border-color: #38bdf8;
+      color: #bae6fd;
+    }
+
+    .coin-icon {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ffe082, #d4941c);
+      color: #2c1702;
+      font-size: 0.7rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6);
+    }
+
+    .diamond-icon {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #7dd3fc, #0284c7);
+      color: #082f49;
+      font-size: 0.68rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6);
+    }
+
+    .plus-btn {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(180deg, #ffd466, #c78816);
+      color: #161006;
+      font-weight: 900;
+      font-size: 0.82rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .plus-btn.diamond-plus {
+      background: linear-gradient(180deg, #7dd3fc, #0284c7);
+      color: #082f49;
+    }
+
+    .hud-small-btn {
+      height: 27px;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #243b5e 0%, #182842 100%);
+      border: 1px solid #4f70a3;
+      color: #e2e8f0;
+      font-size: 0.68rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    .hud-small-btn:hover {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    .left-sidebar {
+      position: absolute;
+      left: 0;
+      top: 58px;
+      width: 82px;
+      background: linear-gradient(180deg, #18263d 0%, #0e1726 100%);
+      border-top: 1.5px solid #37537d;
+      border-right: 1.5px solid #37537d;
+      border-bottom: 1.5px solid #37537d;
+      border-top-right-radius: 14px;
+      border-bottom-right-radius: 14px;
+      padding: 4px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 30;
+      box-shadow: 4px 0 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .side-tab {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 3.5px 2px;
+      color: var(--muted);
+      font-size: 0.54rem;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .side-tab.active, .side-tab:hover {
+      background: linear-gradient(180deg, #2b4876 0%, #192c49 100%);
+      border-color: var(--gold);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .side-tab span.icon { font-size: 0.9rem; }
+
+    canvas#plazaCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+
+    .plaza-quick-bar {
+      position: absolute;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 25;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 88%;
+    }
+
+    .zone-pill-btn {
+      background: rgba(15, 23, 42, 0.94);
+      color: #e2e8f0;
+      border: 1.5px solid #4f70a3;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .zone-pill-btn.active-zone {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      color: #082f49;
+      border-color: #e0f2fe;
+    }
+
+    .quick-match-pill {
+      background: linear-gradient(180deg, #4ade80 0%, #15803d 100%);
+      color: #052e16;
+      border: 2px solid #dcfce7;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.65rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+    }
+
+    .quick-match-pill.online-quick {
+      background: linear-gradient(180deg, #7dd3fc 0%, #0284c7 100%);
+      color: #082f49;
+      border-color: #e0f2fe;
+    }
+
+    .quick-stake-select {
+      background: #0d1524;
+      color: #fef08a;
+      border: 1.5px solid #f5c85c;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .trade-nearby-btn, .join-table-btn {
+      border-radius: 999px;
+      padding: 3.5px 10px;
+      font-size: 0.66rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: none;
+    }
+
+    .trade-nearby-btn {
+      background: linear-gradient(180deg, #7dd3fc 0%, #0284c7 100%);
+      color: #082f49;
+      border: 2px solid #e0f2fe;
+    }
+
+    .trade-nearby-btn.visible { display: inline-block; }
+
+    .join-table-btn {
+      background: linear-gradient(180deg, #4ade80 0%, #15803d 100%);
+      color: #052e16;
+      border: 2px solid #dcfce7;
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.6);
+    }
+
+    .join-table-btn.visible { display: inline-block; }
+
+    .trade-invite-modal, .payment-modal {
+      position: absolute;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 370px;
+      max-width: 92%;
+      background: linear-gradient(180deg, #172945 0%, #101c2f 100%);
+      border: 2px solid #38bdf8;
+      border-radius: 14px;
+      padding: 14px 16px;
+      z-index: 55;
+      display: none;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
+    }
+
+    .trade-invite-modal { text-align: center; }
+    .trade-invite-modal.active, .payment-modal.active { display: block; }
+
+    .dpad-cross {
+      position: absolute;
+      left: 92px;
+      bottom: 12px;
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      z-index: 18;
+    }
+
+    .dpad-cross button {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #2d4873 0%, #192942 100%);
+      border: 1px solid #6386bd;
+      color: #f8fafc;
+      font-weight: 900;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .dpad-up { top: 4px; left: 35px; }
+    .dpad-down { bottom: 4px; left: 35px; }
+    .dpad-left { left: 4px; top: 35px; }
+    .dpad-right { right: 4px; top: 35px; }
+
+    .muaway-chat-box {
+      position: absolute;
+      left: 202px;
+      bottom: 12px;
+      width: 375px;
+      max-width: calc(100% - 415px);
+      background: rgba(11, 18, 30, 0.94);
+      border: 1.5px solid #4f70a3;
+      border-radius: 10px;
+      padding: 6px 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      z-index: 22;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .muaway-chat-box.minimized { width: 220px; padding: 5px 8px; gap: 0; }
+    .muaway-chat-box.minimized .chat-messages,
+    .muaway-chat-box.minimized .chat-input-row { display: none; }
+
+    .chat-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.62rem;
+      color: var(--gold);
+      font-weight: 800;
+    }
+
+    .chat-header-right { display: flex; align-items: center; gap: 5px; }
+
+    .chat-channel-tag {
+      background: rgba(56, 189, 248, 0.16);
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: #7dd3fc;
+    }
+
+    .min-chat-btn {
+      width: 20px;
+      height: 18px;
+      border-radius: 4px;
+      border: 1px solid #5878ab;
+      background: #1e3150;
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .chat-messages {
+      height: 62px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.69rem;
+      line-height: 1.25;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      padding-top: 4px;
+    }
+
+    .chat-line .sender-club { color: #7dd3fc; font-weight: 700; }
+    .chat-line .sender-sys { color: #fbbf24; font-weight: 700; }
+    .chat-line .sender-self { color: #86efac; font-weight: 700; }
+    .chat-line .msg-text { color: #f1f5f9; }
+
+    .chat-input-row { display: flex; gap: 4px; align-items: center; }
+
+    .chat-channel-select {
+      background: #16243b;
+      color: #fef08a;
+      border: 1px solid #486694;
+      border-radius: 5px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 3px 4px;
+      outline: none;
+    }
+
+    .chat-input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid #486694;
+      border-radius: 5px;
+      padding: 4px 7px;
+      color: #fff;
+      font-size: 0.71rem;
+      outline: none;
+      user-select: text;
+    }
+
+    .chat-send-btn {
+      background: linear-gradient(180deg, #ffd466 0%, #c78816 100%);
+      color: #161006;
+      border: none;
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 0.69rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .right-actions {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      z-index: 22;
+    }
+
+    .emote-ring-row, .bottom-utility-row { display: flex; gap: 6px; }
+
+    .circle-action {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #213759 0%, #15243b 100%);
+      border: 1.5px solid #5f82b8;
+      color: #fff;
+      font-size: 0.92rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .square-util-btn {
+      width: 48px;
+      height: 43px;
+      border-radius: 9px;
+      background: linear-gradient(180deg, #213759 0%, #15243b 100%);
+      border: 1.5px solid #5f82b8;
+      color: #f8fafc;
+      font-size: 0.56rem;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .feedback-toast {
+      position: absolute;
+      top: 94px;
+      right: 14px;
+      background: linear-gradient(180deg, #162640 0%, #0e192b 100%);
+      border: 1.5px solid var(--gold);
+      color: #fef08a;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      z-index: 65;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .feedback-toast.show { opacity: 1; }
+
+    .panel-layer {
+      background: radial-gradient(circle at top, #1d3252 0%, #0b1220 100%);
+      padding: 62px 16px 14px 94px;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .panel-card {
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, rgba(24, 39, 62, 0.98) 0%, rgba(15, 25, 41, 0.98) 100%);
+      border: 1.5px solid #446494;
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 18px 38px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .panel-title { color: var(--gold); font-size: 1rem; font-weight: 900; margin-bottom: 2px; }
+    .panel-sub { color: var(--muted); font-size: 0.73rem; margin-bottom: 8px; }
+
+    .mode-switch-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .mode-card-btn {
+      background: #101a2b;
+      border: 2px solid #3c5885;
+      border-radius: 11px;
+      padding: 9px 12px;
+      text-align: left;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+
+    .mode-card-btn.selected {
+      border-color: #4ade80;
+      background: rgba(21, 128, 61, 0.2);
+    }
+
+    .currency-shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+
+    .pack-card {
+      background: #101a2b;
+      border: 1.5px solid #3c5885;
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pack-card.diamond-pack { border-color: #38bdf8; }
+
+    .trade-main-layout {
+      display: grid;
+      grid-template-columns: 1.66fr 0.9fr;
+      gap: 10px;
+      margin: 6px 0 8px;
+    }
+
+    .trade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .trade-side-box {
+      background: #101a2b;
+      border: 1.5px solid #3c5885;
+      border-radius: 12px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .selected-offer-banner {
+      background: rgba(56, 189, 248, 0.11);
+      border: 1px dashed #38bdf8;
+      border-radius: 8px;
+      padding: 5px 7px;
+      font-size: 0.67rem;
+      color: #e0f2fe;
+      min-height: 28px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .offer-pill-badge {
+      background: #0284c7;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.62rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+      border: 1px solid #bae6fd;
+    }
+
+    .offer-pill-badge:hover { background: #dc2626; border-color: #fecaca; }
+
+    .trade-item-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 6px;
+      max-height: 166px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .trade-visual-card {
+      background: #16253d;
+      border: 1.5px solid #486694;
+      border-radius: 9px;
+      padding: 6px;
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      text-align: left;
+      position: relative;
+      transition: all 0.14s ease;
+    }
+
+    .trade-visual-card:hover { border-color: #93c5fd; }
+
+    .trade-visual-card.offered {
+      background: linear-gradient(180deg, rgba(2, 132, 199, 0.36) 0%, rgba(14, 116, 144, 0.25) 100%);
+      border: 2.5px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .offer-toggle-chip {
+      align-self: flex-end;
+      background: rgba(15, 23, 42, 0.88);
+      color: #bae6fd;
+      border: 1px solid #38bdf8;
+      font-size: 0.56rem;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .trade-visual-card.offered .offer-toggle-chip {
+      background: #38bdf8;
+      color: #082f49;
+      border-color: #e0f2fe;
+    }
+
+    .trade-relic-thumb {
+      height: 30px;
+      width: 100%;
+      border-radius: 6px;
+      background: rgba(11, 18, 30, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 1rem;
+    }
+
+    .trade-chat-box {
+      background: #101a2b;
+      border: 1.5px solid #3c5885;
+      border-radius: 12px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      min-height: 292px;
+    }
+
+    .trade-chat-messages {
+      flex: 1;
+      max-height: 210px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.7rem;
+      line-height: 1.28;
+    }
+
+    .chest-filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+
+    .chest-origin-tag {
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(74, 222, 128, 0.16);
+      color: #86efac;
+      display: inline-block;
+      margin-top: 3px;
+    }
+
+    .chest-origin-tag.traded {
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .stat-box {
+      background: #101a2b;
+      border: 1px solid #3c5885;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .stat-label { font-size: 0.67rem; color: var(--muted); font-weight: 700; }
+    .stat-val { font-size: 0.98rem; font-weight: 900; color: #fff; margin-top: 2px; }
+
+    .goals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 9px;
+      margin-top: 6px;
+    }
+
+    .goal-card {
+      background: #101a2b;
+      border: 1.5px solid #3b5782;
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .goal-card.done { border-color: #4ade80; }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4ade80, #38bdf8);
+      transition: width 0.25s ease;
+    }
+
+    .rank-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.76rem; }
+    .rank-table th, .rank-table td {
+      padding: 7px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .rank-table th { color: var(--gold); font-size: 0.7rem; text-transform: uppercase; }
+    .rank-table tr.me-row { background: rgba(74, 222, 128, 0.12); font-weight: 800; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .field-box { display: flex; flex-direction: column; gap: 4px; }
+    .field-box label { font-size: 0.69rem; color: #cbd5e1; font-weight: 700; }
+
+    .field-box input, .field-box select {
+      background: #0e1726;
+      color: #ffffff;
+      border: 1px solid #486694;
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 0.76rem;
+      outline: none;
+      user-select: text;
+    }
+
+    .bracket-container {
+      margin-top: 10px;
+      background: #101a2b;
+      border: 1.5px solid #3c5885;
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .bracket-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
+
+    .bracket-col {
+      background: rgba(28, 45, 72, 0.7);
+      border: 1px solid #354f78;
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bracket-col-title {
+      font-size: 0.7rem;
+      font-weight: 900;
+      color: var(--gold);
+      text-align: center;
+      border-bottom: 1px solid rgba(245, 200, 92, 0.25);
+      padding-bottom: 4px;
+    }
+
+    .match-box {
+      background: #142136;
+      border: 1px solid #486694;
+      border-radius: 8px;
+      padding: 5px 7px;
+      font-size: 0.7rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .match-box.user-match { border-color: var(--gold); }
+    .match-player { display: flex; justify-content: space-between; color: #e2e8f0; }
+    .match-player.winner { color: #4ade80; font-weight: 800; }
+
+    .tournament-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 9px;
+      margin-top: 9px;
+    }
+
+    .tournament-item {
+      background: #1a2b46;
+      border: 1.5px solid #3b5782;
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .tournament-prize { color: var(--gold); font-weight: 900; font-size: 0.84rem; }
+
+    .pvp-confirm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+
+    .pvp-player-card {
+      background: #101a2b;
+      border: 1.5px solid #3b5782;
+      border-radius: 10px;
+      padding: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pvp-player-card.ready { border-color: #4ade80; }
+
+    .status-chip {
+      font-size: 0.67rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #273b5c;
+      color: #fef08a;
+    }
+
+    .status-chip.ok { background: #15803d; color: #dcfce7; }
+
+    .stake-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #101a2b;
+      border: 1.5px solid #3c5885;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 8px 0;
+    }
+
+    .mult-pills { display: flex; gap: 8px; }
+
+    .mult-btn {
+      padding: 6px 13px;
+      border-radius: 8px;
+      border: 1.5px solid #486694;
+      background: #1b2e4b;
+      color: #f8fafc;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .mult-btn.active {
+      background: linear-gradient(180deg, #ffd466 0%, #c78816 100%);
+      color: #161006;
+      border-color: #fff3c4;
+    }
+
+    .items-grid-rich {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 9px;
+    }
+
+    .rich-item-card {
+      background: linear-gradient(180deg, #213759 0%, #132036 100%);
+      border: 1.5px solid #446494;
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .rich-item-card.diamond-item { border-color: #38bdf8; }
+    .rich-item-card.equipped { border-color: var(--gold); box-shadow: 0 0 14px rgba(245, 200, 92, 0.25); }
+
+    .mini-board-preview {
+      height: 44px;
+      border-radius: 8px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      overflow: hidden;
+      border: 2px solid #0b121e;
+      margin-bottom: 5px;
+    }
+
+    .mini-pieces-preview {
+      height: 44px;
+      border-radius: 8px;
+      background: rgba(11, 18, 30, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 5px;
+    }
+
+    .demo-disc { width: 22px; height: 22px; border-radius: 50%; }
+
+    .rarity-badge {
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(245, 200, 92, 0.16);
+      color: var(--gold);
+      display: inline-block;
+      margin-top: 2px;
+    }
+
+    .rarity-badge.diamond-tag { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+
+    .choice-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
+    .choice-chip {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid #486694;
+      background: #101a2b;
+      color: #e2e8f0;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .choice-chip.selected {
+      background: linear-gradient(180deg, #ffd466 0%, #c78816 100%);
+      color: #161006;
+      border-color: #fff3c4;
+    }
+
+    .board-stage {
+      background:
+        radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.12), transparent 45%),
+        radial-gradient(circle at center, #1e3557 0%, #080e18 100%);
+      padding: 56px 14px 10px 88px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .board-left-column { display: flex; flex-direction: column; align-items: center; }
+
+    .design-authority-banner {
+      width: 100%;
+      max-width: 472px;
+      background: linear-gradient(180deg, rgba(22, 37, 61, 0.96) 0%, rgba(13, 22, 37, 0.96) 100%);
+      border: 1.5px solid #4e71a6;
+      border-radius: 9px;
+      padding: 4px 10px;
+      margin-bottom: 4px;
+      font-size: 0.68rem;
+      color: #e2e8f0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .design-authority-banner select {
+      background: #0e1726;
+      color: #fef08a;
+      border: 1px solid #f5c85c;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 0.66rem;
+      font-weight: 700;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(180deg, #1b2e4a 0%, #122034 100%);
+      border: 1.5px solid #456596;
+      border-radius: 10px;
+      padding: 5px 10px;
+      margin-bottom: 4px;
+      width: 100%;
+      max-width: 472px;
+      font-size: 0.74rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .turn-badge {
+      background: linear-gradient(180deg, #ffd466 0%, #c78816 100%);
+      color: #161006;
+      font-weight: 900;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+    }
+
+    .clock-pill {
+      background: #0c1424;
+      border: 1.5px solid #38bdf8;
+      color: #7dd3fc;
+      font-weight: 900;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 7px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-pill.danger {
+      border-color: #f87171;
+      color: #fca5a5;
+      background: rgba(127, 29, 29, 0.55);
+    }
+
+    .rule-alert {
+      min-height: 17px;
+      font-size: 0.71rem;
+      color: #fef08a;
+      margin-bottom: 4px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .winner-signal-banner {
+      display: none;
+      width: 100%;
+      max-width: 472px;
+      background: linear-gradient(180deg, rgba(20, 83, 45, 0.96) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border: 2px solid #4ade80;
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-bottom: 6px;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    .winner-signal-banner.active { display: block; }
+    .winner-signal-title { font-size: 0.85rem; font-weight: 900; color: #86efac; }
+    .winner-signal-sub { font-size: 0.69rem; color: #fef08a; margin: 2px 0 6px; font-weight: 700; }
+    .winner-signal-actions { display: flex; gap: 7px; justify-content: center; flex-wrap: wrap; }
+
+    .board-frame {
+      background: linear-gradient(145deg, #6b4022 0%, #3a1f0e 52%, #5c361b 100%);
+      padding: 13px;
+      border-radius: 18px;
+      border: 2.5px solid #d9a966;
+      box-shadow:
+        0 24px 48px rgba(0, 0, 0, 0.86),
+        0 0 28px rgba(245, 200, 92, 0.12),
+        inset 0 2px 5px rgba(255, 240, 205, 0.34),
+        inset 0 -4px 8px rgba(0, 0, 0, 0.72);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 49px);
+      grid-template-rows: repeat(8, 49px);
+      width: 392px;
+      height: 392px;
+      border: 3px solid #1a0d05;
+      border-radius: 4px;
+      box-shadow:
+        0 0 0 1px rgba(255, 235, 195, 0.2),
+        inset 0 0 18px rgba(0, 0, 0, 0.62);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .square {
+      width: 49px;
+      height: 49px;
+      min-width: 49px;
+      min-height: 49px;
+      max-width: 49px;
+      max-height: 49px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow:
+        inset 0 1.5px 2.5px rgba(255, 255, 255, 0.18),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.34);
+    }
+
+    .square.valid-move::after {
+      content: '';
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #bbf7d0, var(--highlight));
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.95);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .square.valid-capture::after {
+      content: '';
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #fecaca, var(--capture-highlight));
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 14px rgba(248, 113, 113, 0.98);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .square.must-capture-piece {
+      box-shadow: inset 0 0 0 3px #fbbf24, inset 0 0 10px rgba(251, 191, 36, 0.35);
+    }
+
+    .piece {
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+      display: block;
+      box-shadow:
+        0 5px 8px rgba(0, 0, 0, 0.68),
+        0 1px 2px rgba(0, 0, 0, 0.8),
+        inset 0 2px 3px rgba(255, 255, 255, 0.45),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.35);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+
+    .piece:hover {
+      transform: translateY(-1px) scale(1.03);
+    }
+
+    .piece.selected {
+      box-shadow: 0 0 0 3px #ffd466, 0 0 16px rgba(255, 212, 102, 0.7), 0 8px 14px rgba(0, 0, 0, 0.82);
+      transform: translateY(-2px) scale(1.06);
+    }
+
+    .piece.king {
+      width: 36px;
+      height: 36px;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      overflow: visible;
+    }
+
+    .piece.king .king-base {
+      position: absolute;
+      left: 0;
+      top: 4px;
+      width: 36px;
+      height: 32px;
+      border-radius: 50%;
+      box-shadow:
+        0 5px 9px rgba(0, 0, 0, 0.78),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .piece.king .king-top {
+      position: absolute;
+      left: 0;
+      top: -3px;
+      width: 36px;
+      height: 32px;
+      border-radius: 50%;
+      box-shadow:
+        0 4px 8px rgba(0, 0, 0, 0.7),
+        inset 0 2px 3px rgba(255, 255, 255, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.02rem;
+      line-height: 1;
+      color: #ffd466;
+      text-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.95);
+      pointer-events: none;
+    }
+
+    .sliding-ghost-piece {
+      position: absolute;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 15;
+      box-shadow: 0 12px 20px rgba(0, 0, 0, 0.78), inset 0 2px 3px rgba(255, 255, 255, 0.45);
+      transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1), top 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .match-chat-panel {
+      width: 280px;
+      height: 418px;
+      background: linear-gradient(180deg, rgba(20, 32, 52, 0.97) 0%, rgba(12, 20, 34, 0.97) 100%);
+      border: 1.5px solid #456596;
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .match-chat-header {
+      font-size: 0.76rem;
+      font-weight: 900;
+      color: var(--gold);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      padding-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .match-chat-feed {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.72rem;
+      line-height: 1.3;
+    }
+
+    .match-msg { background: rgba(30, 41, 59, 0.75); border-radius: 7px; padding: 5px 7px; }
+    .match-msg .who-me { color: #86efac; font-weight: 800; }
+    .match-msg .who-opp { color: #7dd3fc; font-weight: 800; }
+
+    .match-chat-form { display: flex; gap: 5px; }
+
+    .action-btn {
+      background: linear-gradient(180deg, #ffdd78 0%, #c78816 100%);
+      color: #161006;
+      border: 1px solid rgba(255, 245, 200, 0.45);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.72rem;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+    }
+
+    .action-btn.diamond-btn {
+      background: linear-gradient(180deg, #86dcff 0%, #0284c7 100%);
+      color: #082f49;
+    }
+
+    .action-btn.google-btn {
+      background: linear-gradient(180deg, #ffffff 0%, #dbeafe 100%);
+      color: #0f172a;
+      border-color: #93c5fd;
+    }
+
+    .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .action-btn.secondary {
+      background: linear-gradient(180deg, #283f63 0%, #1c2e4a 100%);
+      color: #f8fafc;
+      border: 1px solid #5274a8;
+    }
+  </style>
+</head>
+<body>
+  <div class="device-frame">
+    <div class="game-viewport">
+
+      <div class="feedback-toast" id="feedbackToast"></div>
+
+      <!-- CONVITES RECEBIDOS VIA /TRADE -->
+      <div class="trade-invite-modal" id="tradeInviteModal">
+        <div style="font-size:0.86rem; font-weight:900; color:#7dd3fc; margin-bottom:4px;">🤝 Convite de Negociação (/trade)</div>
+        <div style="font-size:0.75rem; color:#e2e8f0; margin-bottom:10px;" id="tradeInviteText">Jogador quer negociar relíquias com Diamantes.</div>
+        <div style="display:flex; gap:8px; justify-content:center;">
+          <button type="button" class="action-btn diamond-btn" onclick="respondTradeInvite(true)">✅ Aceitar</button>
+          <button type="button" class="action-btn secondary" onclick="respondTradeInvite(false)">❌ Recusar</button>
+        </div>
+      </div>
+
+      <!-- CHECKOUT PIX / CARTÃO -->
+      <div class="payment-modal" id="paymentModal">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="font-size:0.88rem; color:#7dd3fc;" id="payModalTitle">💳 Checkout Pix / Cartão</strong>
+          <button type="button" class="min-chat-btn" onclick="closePaymentModal()">✕</button>
+        </div>
+        <div style="font-size:0.72rem; color:#cbd5e1; margin-bottom:8px;" id="payModalDesc">
+          Apenas itens visuais, praças, torneios e /trade (zero pay-to-win).
+        </div>
+        <div class="field-box" style="margin-bottom:8px;">
+          <label>Gateway de Pagamento</label>
+          <select id="payGatewaySelect">
+            <option value="Mercado Pago (Pix / Cartão)">Mercado Pago (Pix / Cartão)</option>
+            <option value="Asaas (Pix / Boleto / Cartão)">Asaas (Pix / Boleto / Cartão)</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="action-btn secondary" onclick="closePaymentModal()">Cancelar</button>
+          <button type="button" class="action-btn diamond-btn" onclick="confirmCheckoutPayment()">✅ Confirmar Pagamento</button>
+        </div>
+      </div>
+
+      <!-- MENU INICIAL COM CRIAR DO ZERO, CONTA GOOGLE E VISITANTE -->
+      <section class="view-layer welcome-layer active" id="welcomeView">
+        <div class="welcome-card">
+          <div class="welcome-top">
+            <div class="brand-logo">
+              <div class="brand-badge">♛</div>
+              <div>
+                <div style="font-size:1.15rem; font-weight:900; color:#fff; letter-spacing:0.5px;">DAMAS CLUB • RPG & ARENA</div>
+                <div style="font-size:0.72rem; color:var(--muted);">Damas Brasileiras Oficiais • Praça Dinâmica • Personagens Humanoides Animais</div>
+              </div>
+            </div>
+            <span style="font-size:0.72rem; color:#4ade80; font-weight:800;" id="socketStatusBadge">● SAVE AUTOMÁTICO</span>
+          </div>
+
+          <div class="entry-mode-bar">
+            <button type="button" class="entry-mode-btn active" id="entryBtnNew" onclick="selectEntryMode('new')">
+              <div class="entry-mode-title">✨ Iniciar Criando do Zero</div>
+              <div class="entry-mode-sub">Crie sua conta nova, escolha nome, animal e traje</div>
+            </button>
+            <button type="button" class="entry-mode-btn google-mode" id="entryBtnGoogle" onclick="selectEntryMode('google')">
+              <div class="entry-mode-title">🔐 Entrar com Conta Google</div>
+              <div class="entry-mode-sub">Vincule seu e-mail Google e sincronize seu perfil</div>
+            </button>
+            <button type="button" class="entry-mode-btn" id="entryBtnGuest" onclick="selectEntryMode('guest')">
+              <div class="entry-mode-title">👤 Iniciar como Visitante</div>
+              <div class="entry-mode-sub">Entre na praça na hora sem criar conta</div>
+            </button>
+          </div>
+
+          <div class="welcome-grid">
+            <div class="welcome-preview">
+              <div class="big-avatar-ring" id="welcomeAvatarRing" style="background:#2563eb;">🦊</div>
+              <div style="font-weight:900; font-size:0.95rem; color:#fff;" id="welcomePreviewName">DamaMaster7</div>
+              <div style="font-size:0.66rem; color:#93c5fd; font-weight:700;" id="welcomePreviewAccountType">Conta Nova (Criando do Zero)</div>
+              <div style="font-size:0.72rem; color:#86efac; font-weight:800;" id="welcomePreviewTitle">🌱 Recruta Iniciante • Nv. 1</div>
+              <div style="font-size:0.66rem; color:#fde68a;">Corpo Humanoide + Traço Animal • 24 Mesas</div>
+            </div>
+
+            <div>
+              <div id="googleAccountBox" style="display:none; margin-bottom:9px; background:#0d1727; border:1px solid #38bdf8; border-radius:9px; padding:8px 10px;">
+                <div class="field-box">
+                  <label>E-mail da Conta Google</label>
+                  <input type="email" id="welcomeGoogleEmail" value="jogador.damas@gmail.com" placeholder="seu.email@gmail.com" oninput="syncWelcomeDraft()" />
+                </div>
+              </div>
+
+              <div class="field-box" id="nicknameFieldBox" style="margin-bottom:9px;">
+                <label id="nicknameFieldLabel">Seu Nickname no Salão</label>
+                <input type="text" id="welcomeNameInput" value="DamaMaster7" maxlength="16" placeholder="Digite seu nickname..." oninput="syncWelcomeDraft()" />
+              </div>
+
+              <div class="field-box" style="margin-bottom:9px;">
+                <label>Animal Humanoide (Cabeça & Traços)</label>
+                <div class="choice-row">
+                  <button type="button" class="choice-chip selected" onclick="selectWelcomeOption('species', '🦊', this)">🦊 Raposa</button>
+                  <button type="button" class="choice-chip" onclick="selectWelcomeOption('species', '🐻', this)">🐻 Urso</button>
+                  <button type="button" class="choice-chip" onclick="selectWelcomeOption('species', '🦉', this)">🦉 Coruja</button>
+                  <button type="button" class="choice-chip" onclick="selectWelcomeOption('species', '🐺', this)">🐺 Lobo</button>
+                  <button type="button" class="choice-chip" onclick="selectWelcomeOption('species', '🐱', this)">🐱 Gato</button>
+                </div>
+              </div>
+
+              <div class="field-box" style="margin-bottom:12px;">
+                <label>Roupa Humanoide & Aura</label>
+                <div class="choice-row">
+                  <button type="button" class="choice-chip selected" onclick="selectWelcomeOption('coat', '#2563eb', this)">Jaqueta Azul</button>
+                  <button type="button" class="choice-chip" onclick="selectWelcomeOption('coat', '#dc2626', this)">Jaqueta Rubra</button>
+                  <button type="button" class="choice-chip" onclick="selectWelcomeOption('coat', '#15803d', this)">Colete Esmeralda</button>
+                  <button type="button" class="choice-chip" onclick="selectWelcomeOption('coat', '#7c3aed', this)">Blazer Arcano</button>
+                </div>
+              </div>
+
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="action-btn" id="primaryEntryActionBtn" style="flex:1; padding:9px 14px; font-size:0.84rem;" onclick="confirmEntryMode()">
+                  ✨ Criar Conta e Entrar na Praça
+                </button>
+                <button type="button" class="action-btn diamond-btn" style="padding:9px 14px; font-size:0.84rem;" onclick="enterAndQuickMatch()">
+                  ⚡ Partida Rápida Já
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BARRA SUPERIOR -->
+      <header class="top-bar-pool">
+        <div class="profile-hud" onclick="switchView('goalsView')" title="Ver Metas, Ganhos/Perdas e Patente">
+          <div class="avatar-badge" id="hudAvatarEmoji">🦊<span class="level-pill" id="hudLevelPill">NV.1</span></div>
+          <div>
+            <div class="profile-name" id="hudPlayerName">DamaMaster7</div>
+            <div class="profile-rank" id="hudRankTag">🌱 Recruta Iniciante • 0V / 0D</div>
+          </div>
+        </div>
+
+        <div class="top-right-hud">
+          <div class="currency-pill">
+            <span class="coin-icon">★</span>
+            <span id="coinDisplay">2,450</span>
+            <button class="plus-btn" title="Recarregar Moedas ★" onclick="openPaymentModal('coins', 500)">+</button>
+          </div>
+          <div class="currency-pill diamond-pill">
+            <span class="diamond-icon">💎</span>
+            <span id="diamondDisplay">60</span>
+            <button class="plus-btn diamond-plus" title="Recarregar Diamantes 💎" onclick="openPaymentModal('diamonds', 25)">+</button>
+          </div>
+          <button class="hud-small-btn" onclick="startQuickMatch('bot', getSelectedQuickStake())">⚡ Partida Rápida</button>
+          <button class="hud-small-btn" onclick="switchView('shopView')">💳 Comprar ★ / 💎</button>
+          <button class="hud-small-btn" onclick="switchView('welcomeView')">🎭 Menu / Conta</button>
+        </div>
+      </header>
+
+      <!-- BARRA LATERAL -->
+      <aside class="left-sidebar">
+        <button class="side-tab active" data-view="plazaView" onclick="switchView('plazaView')"><span class="icon">🏰</span><span>PRAÇA</span></button>
+        <button class="side-tab" data-view="betView" onclick="switchView('betView')"><span class="icon">⚔️</span><span>CONFRONTO</span></button>
+        <button class="side-tab" data-view="tradeView" onclick="openTradeScreenWith(nearbyOnlinePlayer ? nearbyOnlinePlayer.name : 'Bia_Dama')"><span class="icon">🤝</span><span>/TRADE</span></button>
+        <button class="side-tab" data-view="goalsView" onclick="switchView('goalsView')"><span class="icon">🎯</span><span>METAS</span></button>
+        <button class="side-tab" data-view="rankingView" onclick="switchView('rankingView')"><span class="icon">📊</span><span>RANKING</span></button>
+        <button class="side-tab" data-view="tournamentsView" onclick="switchView('tournamentsView')"><span class="icon">🏆</span><span>TORNEIOS</span></button>
+        <button class="side-tab" data-view="shopView" onclick="switchView('shopView')"><span class="icon">🛍️</span><span>SHOP</span></button>
+        <button class="side-tab" data-view="chestView" onclick="switchView('chestView')"><span class="icon">📦</span><span>BAU</span></button>
+      </aside>
+
+      <!-- 1. PRAÇA DINÂMICA COM 8 MESAS EM CADA PRAÇA (24 MESAS) -->
+      <section class="view-layer" id="plazaView">
+        <canvas id="plazaCanvas" width="1160" height="600"></canvas>
+
+        <div class="plaza-quick-bar">
+          <button type="button" class="zone-pill-btn active-zone" id="zoneBtnCentral" onclick="switchPlazaZone('central')">1. Praça Central (8 Mesas)</button>
+          <button type="button" class="zone-pill-btn" id="zoneBtnTrees" onclick="switchPlazaZone('trees')">2. Alameda das Árvores (8 Mesas)</button>
+          <button type="button" class="zone-pill-btn" id="zoneBtnIceCream" onclick="switchPlazaZone('icecream')">3. Loja de Sorvete (8 Mesas)</button>
+          <select class="quick-stake-select" id="quickStakeSelect" title="Aposta da Partida Rápida">
+            <option value="0">Aposta Rápida: 0 ★</option>
+            <option value="100">Aposta Rápida: 100 ★</option>
+            <option value="250">Aposta Rápida: 250 ★</option>
+          </select>
+          <button type="button" class="quick-match-pill" onclick="startQuickMatch('bot', getSelectedQuickStake())">⚡ Rápida (Robô)</button>
+          <button type="button" class="quick-match-pill online-quick" onclick="startQuickMatch('online', getSelectedQuickStake())">⚡ Rápida (Online)</button>
+          <button type="button" class="trade-nearby-btn" id="tradeNearbyBtn" onclick="initiateTradeWithNearby()">🤝 /trade</button>
+          <button type="button" class="join-table-btn" id="joinTableBtn" onclick="interactPlaza()">🪑 Sentar na Mesa</button>
+        </div>
+
+        <div class="dpad-cross">
+          <button class="dpad-up" onclick="stepAvatar(0, -22)">▲</button>
+          <button class="dpad-down" onclick="stepAvatar(0, 22)">▼</button>
+          <button class="dpad-left" onclick="stepAvatar(-22, 0)">◀</button>
+          <button class="dpad-right" onclick="stepAvatar(22, 0)">▶</button>
+        </div>
+
+        <div class="muaway-chat-box" id="chatBox">
+          <div class="chat-header-bar">
+            <span id="plazaZoneHeaderLabel">PRAÇA CENTRAL (MESAS 01–08) • CLIQUE NO CHÃO OU NAS MESAS PARA ANDAR E JOGAR</span>
+            <div class="chat-header-right">
+              <span class="chat-channel-tag" id="activeChannelLabel">[GERAL]</span>
+              <button type="button" class="min-chat-btn" id="minChatBtn" onclick="toggleMinimizeChat()">—</button>
+            </div>
+          </div>
+          <div class="chat-messages" id="chatMessages"></div>
+          <form class="chat-input-row" onsubmit="sendChatMessage(event)">
+            <select class="chat-channel-select" id="chatChannel" onchange="updateChannelLabel()">
+              <option value="GERAL">Geral</option>
+              <option value="TRADE">Trade</option>
+              <option value="APOSTA">Aposta</option>
+            </select>
+            <input type="text" class="chat-input" id="chatInput" placeholder="Digite /trade perto de alguém ou converse no salão..." maxlength="90" />
+            <button type="submit" class="chat-send-btn">Enviar</button>
+          </form>
+        </div>
+
+        <div class="right-actions">
+          <div class="emote-ring-row">
+            <button type="button" class="circle-action" onclick="triggerEmote('😄')">😄</button>
+            <button type="button" class="circle-action" onclick="triggerEmote('⚔️')">⚔️</button>
+            <button type="button" class="circle-action" onclick="triggerEmote('👑')">👑</button>
+          </div>
+          <div class="bottom-utility-row">
+            <button type="button" class="square-util-btn" onclick="initiateTradeWithNearby()"><span>🤝</span><span>/TRADE</span></button>
+            <button type="button" class="square-util-btn" onclick="switchView('chestView')"><span>📦</span><span>BAU</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. CONFRONTO ROBÔ VS. ONLINE + APOSTAS -->
+      <section class="view-layer panel-layer" id="betView">
+        <div class="panel-card">
+          <div class="panel-title">⚔️ Confronto, Partida Rápida & Apostas — Robô vs. Pessoa Online</div>
+          <div class="panel-sub">Quem tiver patente maior escolhe o design da partida; em empate de patente, sai Cara ou Coroa na hora.</div>
+
+          <div class="mode-switch-row">
+            <button type="button" class="mode-card-btn selected" id="modeBotBtn" onclick="selectOpponentType('bot')">
+              <div style="font-weight:900; font-size:0.88rem; color:#ffd466;">🤖 Jogar com o Robô</div>
+              <div style="font-size:0.72rem; color:var(--muted);">IA com regras oficiais: Dama voadora, captura múltipla e lei da maioria.</div>
+            </button>
+            <button type="button" class="mode-card-btn" id="modeOnlineBtn" onclick="selectOpponentType('online')">
+              <div style="font-weight:900; font-size:0.88rem; color:#7dd3fc;">🌐 Jogar com Pessoa Online</div>
+              <div style="font-size:0.72rem; color:var(--muted);">Confronto online com jogador real (WebSocket / BroadcastChannel).</div>
+            </button>
+          </div>
+
+          <div class="form-grid">
+            <div class="field-box" id="botSelectWrapper">
+              <label>Robô Adversário</label>
+              <select id="botOpponentSelect">
+                <option value="Bot_Iniciante">🤖 Bot_Iniciante (Recruta • Patente 0)</option>
+                <option value="Bot_Tatico">🤖 Bot_Tatico (Prata Tática • Patente 2)</option>
+                <option value="Bot_Mestre">🤖 Bot_Mestre (Ouro de Mesa • Patente 3)</option>
+              </select>
+            </div>
+            <div class="field-box" id="onlineSelectWrapper" style="display:none;">
+              <label>Pessoa Online na Praça</label>
+              <select id="onlineOpponentSelect" onchange="resetPvpConfirmations()">
+                <option value="Novato_Lucas">🌐 Novato_Lucas (Recruta Iniciante • 1V)</option>
+                <option value="Bia_Dama">🌐 Bia_Dama (Prata Tática • 7V)</option>
+                <option value="Raposa_Pro">🌐 Raposa_Pro (Diamante Mestre • 15V)</option>
+                <option value="Lobo_Cinza">🌐 Lobo_Cinza (Bronze de Praça • 4V)</option>
+              </select>
+            </div>
+            <div class="field-box">
+              <label>Aposta Base (Moedas ★)</label>
+              <select id="baseStakeSelect" onchange="resetPvpConfirmations(); updateStakeSummary();">
+                <option value="0">Sem Aposta (0 ★)</option>
+                <option value="100">100 ★</option>
+                <option value="200" selected>200 ★</option>
+                <option value="400">400 ★</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="stake-box">
+            <div>
+              <div style="font-size:0.72rem; color:var(--muted);">Aposta por jogador (Vencedor leva 2x o valor):</div>
+              <div style="font-size:1.05rem; font-weight:900; color:var(--gold);" id="finalStakeDisplay">Aposta: 200 ★ (1x) • Pote: 400 ★</div>
+            </div>
+            <div class="mult-pills">
+              <button type="button" class="mult-btn active" id="mult1Btn" onclick="setBetMultiplier(1)">1x</button>
+              <button type="button" class="mult-btn" id="mult2Btn" onclick="setBetMultiplier(2)">Dobrar 2x</button>
+              <button type="button" class="mult-btn" id="mult4Btn" onclick="setBetMultiplier(4)">Até 4x</button>
+            </div>
+          </div>
+
+          <div id="botStartRow" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+            <button type="button" class="action-btn" onclick="startBotMatchWithStake()">🤖 Iniciar Partida contra Robô</button>
+            <button type="button" class="action-btn diamond-btn" onclick="startQuickMatch('bot', getSelectedQuickStake())">⚡ Partida Rápida</button>
+            <button type="button" class="action-btn secondary" onclick="switchView('plazaView')">Praça</button>
+          </div>
+
+          <div id="onlineConfirmRow" style="display:none;">
+            <div class="pvp-confirm-grid">
+              <div class="pvp-player-card" id="pvpYouCard">
+                <div>
+                  <div style="font-weight:800; font-size:0.8rem;" id="pvpYouName">🦊 DamaMaster7 (Você)</div>
+                  <div style="font-size:0.66rem; color:#86efac;" id="pvpYouRank">🌱 Recruta Iniciante</div>
+                </div>
+                <span class="status-chip" id="pvpYouStatus">Pendente</span>
+              </div>
+              <div class="pvp-player-card" id="pvpOppCard">
+                <div>
+                  <div style="font-weight:800; font-size:0.8rem;" id="pvpOppName">🌐 Novato_Lucas</div>
+                  <div style="font-size:0.66rem; color:#7dd3fc;">Pessoa Online</div>
+                </div>
+                <span class="status-chip" id="pvpOppStatus">Aguardando proposta</span>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="action-btn" id="proposePvpBtn" onclick="proposePvpStake()">🤝 Enviar Proposta Online</button>
+              <button type="button" class="action-btn" id="startPvpMatchBtn" onclick="confirmOnlineMatchAndStart()" disabled>🔒 Fechar Confronto Online</button>
+              <button type="button" class="action-btn diamond-btn" onclick="startQuickMatch('online', getSelectedQuickStake())">⚡ Rápida Online</button>
+              <button type="button" class="action-btn secondary" onclick="switchView('plazaView')">Praça</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. NEGOCIAÇÃO P2P (/TRADE) -->
+      <section class="view-layer panel-layer" id="tradeView">
+        <div class="panel-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <div class="panel-title">🤝 Negociação Entre Jogadores (/trade) — Relíquias, Brasões & Diamantes 💎</div>
+              <div class="panel-sub" style="margin-bottom:0;">Clique em OFERTA em qualquer item para marcar ou desmarcar. Combine no chat e conclua.</div>
+            </div>
+            <button type="button" class="action-btn secondary" onclick="switchView('plazaView')">Voltar à Praça</button>
+          </div>
+
+          <div class="trade-main-layout">
+            <div class="trade-grid">
+              <div class="trade-side-box" id="myTradeBox">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <strong style="font-size:0.78rem; color:#86efac;" id="myTradeTitle">📦 Sua Oferta</strong>
+                  <span class="status-chip" id="myTradeStatus">Editando</span>
+                </div>
+                <div class="selected-offer-banner" id="myOfferSummary">Nenhum item ou 💎 selecionado.</div>
+                <div class="field-box">
+                  <label>Oferecer Diamantes 💎 (Saldo: <span id="tradeMyDiamonds">60</span> 💎)</label>
+                  <input type="number" id="myOfferDiamondsInput" min="0" value="0" oninput="renderTradeScreen()" />
+                </div>
+                <div style="font-size:0.65rem; color:var(--muted); font-weight:700;">Seus Itens (clique em OFERTA):</div>
+                <div class="trade-item-list" id="myTradeItems"></div>
+              </div>
+
+              <div class="trade-side-box" id="partnerTradeBox">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <strong style="font-size:0.78rem; color:#7dd3fc;" id="partnerTradeTitle">🌐 Oferta de Bia_Dama</strong>
+                  <span class="status-chip" id="partnerTradeStatus">Aguardando</span>
+                </div>
+                <div class="selected-offer-banner" id="partnerOfferSummary">Aguardando seleção do parceiro...</div>
+                <div style="font-size:0.68rem; color:#bae6fd; font-weight:700;" id="partnerOfferDiamondsText">💎 Diamantes oferecidos: 0 💎</div>
+                <div style="font-size:0.65rem; color:var(--muted); font-weight:700;">Itens do Parceiro:</div>
+                <div class="trade-item-list" id="partnerTradeItems"></div>
+              </div>
+            </div>
+
+            <div class="trade-chat-box">
+              <div>
+                <div style="font-size:0.74rem; font-weight:900; color:var(--gold); border-bottom:1px solid rgba(148,163,184,0.2); padding-bottom:4px; margin-bottom:6px;">
+                  💬 Chat da Negociação
+                </div>
+                <div class="trade-chat-messages" id="tradeChatMessages"></div>
+              </div>
+              <form class="chat-input-row" onsubmit="sendTradeChat(event)">
+                <input type="text" class="chat-input" id="tradeChatInput" placeholder="Combine a troca com o jogador..." maxlength="90" />
+                <button type="submit" class="chat-send-btn">Enviar</button>
+              </form>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+            <button type="button" class="action-btn diamond-btn" id="confirmMyTradeBtn" onclick="toggleConfirmMyTrade()">✅ Confirmar Minha Oferta</button>
+            <button type="button" class="action-btn" id="finalizeTradeBtn" onclick="finalizeTrade()" disabled>🤝 Concluir Troca</button>
+            <button type="button" class="action-btn secondary" onclick="clearTradeOffers()">🧹 Limpar Oferta</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. METAS, GANHOS/PERDAS E PATENTE -->
+      <section class="view-layer panel-layer" id="goalsView">
+        <div class="panel-card">
+          <div class="panel-title">🎯 Metas, Patente, Nível & Desempenho (Vitórias / Derrotas)</div>
+          <div class="panel-sub">Suba de patente (🌱 Recruta Iniciante → ♛ Grão-Mestre do Clube), ganhe XP e resgate recompensas.</div>
+
+          <div class="stats-strip">
+            <div class="stat-box"><div class="stat-label">Patente Atual</div><div class="stat-val" id="statRank">🌱 Recruta Iniciante</div></div>
+            <div class="stat-box"><div class="stat-label">Vitórias / Derrotas</div><div class="stat-val" id="statRecord">0V / 0D</div></div>
+            <div class="stat-box"><div class="stat-label">Nível & XP</div><div class="stat-val" id="statLevelXp">Nv. 1 (0/100 XP)</div></div>
+            <div class="stat-box"><div class="stat-label">Damas Criadas</div><div class="stat-val" id="statKings">0</div></div>
+          </div>
+
+          <div class="goals-grid" id="goalsGrid"></div>
+        </div>
+      </section>
+
+      <!-- 5. RANKING -->
+      <section class="view-layer panel-layer" id="rankingView">
+        <div class="panel-card">
+          <div class="panel-title">📊 Ranking do Clube de Damas</div>
+          <div class="panel-sub">Classificação por patente, vitórias e moedas ★ acumuladas.</div>
+          <table class="rank-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Jogador</th>
+                <th>Patente</th>
+                <th>V / D</th>
+                <th>Saldo ★</th>
+              </tr>
+            </thead>
+            <tbody id="rankingBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. TORNEIOS -->
+      <section class="view-layer panel-layer" id="tournamentsView">
+        <div class="panel-card">
+          <div class="panel-title">🏆 Torneios do Damas Club</div>
+          <div class="panel-sub">Inscreva-se em chaves eliminatórias e avance até a final pelo título do clube.</div>
+          <div class="tournament-list" id="tournamentsList"></div>
+
+          <div class="bracket-container" id="bracketBox" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <strong style="font-size:0.84rem; color:var(--gold);" id="bracketTitle">Chave do Torneio</strong>
+              <button type="button" class="action-btn" id="advanceBracketBtn" onclick="advanceTournamentRound()">▶ Jogar Próxima Fase</button>
+            </div>
+            <div class="bracket-grid" id="bracketGrid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. LOJA -->
+      <section class="view-layer panel-layer" id="shopView">
+        <div class="panel-card">
+          <div class="panel-title">🛍️ Loja do Clube — Moedas ★, Diamantes 💎, Tabuleiros & Peças</div>
+          <div class="panel-sub">Compre pacotes via Pix/Cartão ou destrave tabuleiros e peças visuais (sem vantagem competitiva).</div>
+
+          <div class="currency-shop-grid">
+            <div class="pack-card">
+              <div>
+                <div style="font-weight:900; font-size:0.82rem; color:#fef08a;">+500 Moedas ★</div>
+                <div style="font-size:0.68rem; color:var(--muted);">Apostas e mesas da praça</div>
+              </div>
+              <button type="button" class="action-btn" onclick="openPaymentModal('coins', 500)">R$ 4,90</button>
+            </div>
+            <div class="pack-card">
+              <div>
+                <div style="font-weight:900; font-size:0.82rem; color:#fef08a;">+1.500 Moedas ★</div>
+                <div style="font-size:0.68rem; color:var(--muted);">Banca para confrontos e torneios</div>
+              </div>
+              <button type="button" class="action-btn" onclick="openPaymentModal('coins', 1500)">R$ 11,90</button>
+            </div>
+            <div class="pack-card diamond-pack">
+              <div>
+                <div style="font-weight:900; font-size:0.82rem; color:#7dd3fc;">+25 Diamantes 💎</div>
+                <div style="font-size:0.68rem; color:var(--muted);">Itens raros e negociação /trade</div>
+              </div>
+              <button type="button" class="action-btn diamond-btn" onclick="openPaymentModal('diamonds', 25)">R$ 9,90</button>
+            </div>
+            <div class="pack-card diamond-pack">
+              <div>
+                <div style="font-weight:900; font-size:0.82rem; color:#7dd3fc;">+75 Diamantes 💎</div>
+                <div style="font-size:0.68rem; color:var(--muted);">Pacote colecionador /trade</div>
+              </div>
+              <button type="button" class="action-btn diamond-btn" onclick="openPaymentModal('diamonds', 75)">R$ 24,90</button>
+            </div>
+          </div>
+
+          <div style="font-size:0.82rem; font-weight:900; color:var(--gold); margin-bottom:6px;">Tabuleiros & Conjuntos de Peças</div>
+          <div class="items-grid-rich" id="shopGrid"></div>
+        </div>
+      </section>
+
+      <!-- 8. BAÚ -->
+      <section class="view-layer panel-layer" id="chestView">
+        <div class="panel-card">
+          <div class="panel-title">📦 Seu Baú — Tabuleiros, Peças e Relíquias</div>
+          <div class="panel-sub">Equipe seus itens visuais ou confira o que você conquistou em trocas (/trade).</div>
+
+          <div class="chest-filter-row">
+            <button type="button" class="choice-chip selected" id="filterAllBtn" onclick="setChestFilter('all', this)">Todos</button>
+            <button type="button" class="choice-chip" id="filterBoardsBtn" onclick="setChestFilter('boards', this)">Tabuleiros</button>
+            <button type="button" class="choice-chip" id="filterPiecesBtn" onclick="setChestFilter('pieces', this)">Peças</button>
+            <button type="button" class="choice-chip" id="filterRelicsBtn" onclick="setChestFilter('relics', this)">Relíquias</button>
+          </div>
+
+          <div class="items-grid-rich" id="chestGrid"></div>
+        </div>
+      </section>
+
+      <!-- 9. TABULEIRO DE DAMAS BRASILEIRAS (8x8) -->
+      <section class="view-layer board-stage" id="boardStage">
+        <div class="board-left-column">
+          <div class="design-authority-banner">
+            <span id="designAuthorityText">🎨 Design da partida: definido por patente ou Cara ou Coroa</span>
+            <select id="matchDesignSelect" onchange="changeActiveMatchDesign(this.value)">
+              <option value="classic">Clássico Madeira</option>
+              <option value="emerald">Esmeralda Real</option>
+              <option value="obsidian">Obsidiana Ouro</option>
+              <option value="sapphire">Safira & Marfim</option>
+            </select>
+          </div>
+
+          <div class="status-bar">
+            <div>
+              <strong id="matchModeLabel">Partida</strong> • <span id="matchStakeLabel" style="color:var(--gold); font-weight:800;">0 ★</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="clock-pill" id="matchClockDisplay">02:00</span>
+              <span class="turn-badge" id="turnIndicator">Turno: Brancas</span>
+            </div>
+          </div>
+
+          <div class="rule-alert" id="ruleAlert">Dama percorre todas as casas na diagonal • Captura múltipla obrigatória</div>
+
+          <div class="winner-signal-banner" id="winnerBanner">
+            <div class="winner-signal-title" id="winnerBannerTitle">🏆 Vitória!</div>
+            <div class="winner-signal-sub" id="winnerBannerSub">Recompensa aplicada ao seu saldo e patente.</div>
+            <div class="winner-signal-actions">
+              <button type="button" class="action-btn" onclick="rematchCurrentMode()">🔄 Jogar Novamente</button>
+              <button type="button" class="action-btn diamond-btn" onclick="startQuickMatch(lastMatchConfig.type || 'bot', getSelectedQuickStake())">⚡ Próxima Partida Rápida</button>
+              <button type="button" class="action-btn secondary" onclick="switchView('plazaView')">🏠 Voltar à Praça</button>
+            </div>
+          </div>
+
+          <div class="board-frame" id="boardFrame">
+            <div class="board" id="board"></div>
+          </div>
+
+          <div style="display:flex; gap:7px; flex-wrap:wrap; margin-top:6px; justify-content:center;">
+            <button type="button" class="action-btn secondary" onclick="resetBoard()">Reiniciar Tabuleiro</button>
+            <button type="button" class="action-btn" onclick="concedeCurrentMatch()">Encerrar / Resgatar</button>
+            <button type="button" class="action-btn secondary" onclick="switchView('plazaView')">Voltar à Praça</button>
+          </div>
+        </div>
+
+        <div class="match-chat-panel">
+          <div>
+            <div class="match-chat-header">
+              <span>💬 Chat da Mesa</span>
+              <span style="font-size:0.65rem; color:#86efac;" id="matchOpponentBadge">Adversário</span>
+            </div>
+            <div class="match-chat-feed" id="matchChatFeed"></div>
+          </div>
+          <form class="match-chat-form" onsubmit="sendMatchChat(event)">
+            <input type="text" class="chat-input" id="matchChatInput" placeholder="Mensagem na partida..." maxlength="80" />
+            <button type="submit" class="chat-send-btn">Enviar</button>
+          </form>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    const DAMAS_STORAGE_KEY = 'damas_club_save_v2';
+    const REALTIME_CHANNEL_NAME = 'damas_club_realtime_v2';
+
+    const BOARD_THEMES = {
+      classic: { name: 'Clássico Madeira', light: '#f4e0c1', dark: '#8c5828', frame: 'linear-gradient(145deg, #6b4022 0%, #3a1f0e 52%, #5c361b 100%)', border: '#d9a966' },
+      emerald: { name: 'Esmeralda Real', light: '#e4fce8', dark: '#15803d', frame: 'linear-gradient(145deg, #065f46 0%, #022c22 52%, #047857 100%)', border: '#34d399' },
+      obsidian: { name: 'Obsidiana Ouro', light: '#e8eef5', dark: '#1e293b', frame: 'linear-gradient(145deg, #3b4d66 0%, #0f172a 52%, #475569 100%)', border: '#f5c85c' },
+      sapphire: { name: 'Safira & Marfim', light: '#e6f4ff', dark: '#1d4ed8', frame: 'linear-gradient(145deg, #1e40af 0%, #0f172a 52%, #2563eb 100%)', border: '#7dd3fc' }
+    };
+
+    const PIECE_THEMES = {
+      ivory_crimson: { name: 'Marfim & Rubro', wBg: 'radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1)', wBorder: '#64748b', bBg: 'radial-gradient(circle at 35% 30%, #f87171, #991b1b)', bBorder: '#450a0a', demoW: '#f8fafc', demoB: '#dc2626' },
+      jade_amber: { name: 'Jade & Âmbar', wBg: 'radial-gradient(circle at 35% 30%, #a7f3d0, #059669)', wBorder: '#064e3b', bBg: 'radial-gradient(circle at 35% 30%, #fde68a, #b45309)', bBorder: '#451a03', demoW: '#34d399', demoB: '#f59e0b' },
+      royal_violet: { name: 'Pérola & Violeta', wBg: 'radial-gradient(circle at 35% 30%, #f3e8ff, #c084fc)', wBorder: '#581c87', bBg: 'radial-gradient(circle at 35% 30%, #93c5fd, #1e40af)', bBorder: '#172554', demoW: '#e9d5ff', demoB: '#3b82f6' }
+    };
+
+    const SHOP_BOARDS = [
+      { id: 'classic', name: 'Tabuleiro Madeira Clássica', rarity: 'Comum', price: 0, currency: 'coins', themeKey: 'classic' },
+      { id: 'emerald', name: 'Tabuleiro Esmeralda Real', rarity: 'Raro', price: 650, currency: 'coins', themeKey: 'emerald' },
+      { id: 'obsidian', name: 'Tabuleiro Obsidiana Ouro', rarity: 'Épico', price: 20, currency: 'diamonds', themeKey: 'obsidian' },
+      { id: 'sapphire', name: 'Tabuleiro Safira Imperial', rarity: 'Diamante 💎', price: 35, currency: 'diamonds', themeKey: 'sapphire' }
+    ];
+
+    const SHOP_PIECES = [
+      { id: 'ivory_crimson', name: 'Peças Marfim & Rubro', rarity: 'Comum', price: 0, currency: 'coins', themeKey: 'ivory_crimson' },
+      { id: 'jade_amber', name: 'Peças Jade & Âmbar', rarity: 'Raro', price: 700, currency: 'coins', themeKey: 'jade_amber' },
+      { id: 'royal_violet', name: 'Peças Pérola & Violeta', rarity: 'Diamante 💎', price: 30, currency: 'diamonds', themeKey: 'royal_violet' }
+    ];
+
+    const RELIC_CATALOG = {
+      'rel_coroa_ouro': { id: 'rel_coroa_ouro', name: '👑 Coroa de Ouro do Clube', emoji: '👑', rarity: 'Raro /trade' },
+      'rel_brasao_safira': { id: 'rel_brasao_safira', name: '💠 Brasão Safira da Praça', emoji: '💠', rarity: 'Diamante /trade' }
+    };
+
+    const PLAYER_RANKS = [
+      { minWins: 0, tier: 0, label: '🌱 Recruta Iniciante' },
+      { minWins: 3, tier: 1, label: '🥉 Bronze de Praça' },
+      { minWins: 6, tier: 2, label: '🥈 Prata Tática' },
+      { minWins: 10, tier: 3, label: '🥇 Ouro de Mesa' },
+      { minWins: 15, tier: 4, label: '💎 Diamante Mestre' },
+      { minWins: 22, tier: 5, label: '♛ Grão-Mestre do Clube' }
+    ];
+
+    const ONLINE_PEERS = {
+      'Novato_Lucas': { name: 'Novato_Lucas', wins: 1, losses: 2, rankLabel: '🌱 Recruta Iniciante', tier: 0, species: '🐺', coat: '#2563eb', diamonds: 25, items: ['rel_coroa_ouro'] },
+      'Bia_Dama': { name: 'Bia_Dama', wins: 7, losses: 3, rankLabel: '🥈 Prata Tática', tier: 2, species: '🦉', coat: '#7c3aed', diamonds: 45, items: ['rel_brasao_safira'] },
+      'Raposa_Pro': { name: 'Raposa_Pro', wins: 15, losses: 4, rankLabel: '💎 Diamante Mestre', tier: 4, species: '🦊', coat: '#dc2626', diamonds: 80, items: ['rel_coroa_ouro', 'rel_brasao_safira'] },
+      'Lobo_Cinza': { name: 'Lobo_Cinza', wins: 4, losses: 3, rankLabel: '🥉 Bronze de Praça', tier: 1, species: '🐻', coat: '#15803d', diamonds: 30, items: ['rel_coroa_ouro'] }
+    };
+
+    const ZONE_META = {
+      central: { label: 'PRAÇA CENTRAL (MESAS 01–08) • PRAÇA DINÂMICA COM FONTE, BANCOS & POSTES', title: '1. Praça Central' },
+      trees: { label: 'ALAMEDA DAS ÁRVORES (MESAS 09–16) • BOSQUE DINÂMICO, CANTEIROS & LANTERNAS', title: '2. Alameda das Árvores' },
+      icecream: { label: 'LOJA DE SORVETE (MESAS 17–24) • SORVETERIA DINÂMICA, TOLDO & CALÇADÃO', title: '3. Loja de Sorvete' }
+    };
+
+    const GOALS_LIST = [
+      { id: 'g_wins_1', title: 'Primeira Vitória no Clube', desc: 'Vença 1 partida (Robô, Online ou Torneio)', target: () => winsCount, goal: 1, rewardCoins: 250, rewardDiamonds: 5 },
+      { id: 'g_wins_5', title: 'Veterano das Mesas', desc: 'Acumule 5 vitórias no total', target: () => winsCount, goal: 5, rewardCoins: 600, rewardDiamonds: 12 },
+      { id: 'g_kings_3', title: 'Coroado na Dama', desc: 'Promova 3 peças a Dama', target: () => kingsMadeCount, goal: 3, rewardCoins: 350, rewardDiamonds: 8 },
+      { id: 'g_trade_1', title: 'Negociador do /trade', desc: 'Conclua 1 troca de itens ou 💎 com outro jogador', target: () => tradesCompletedCount, goal: 1, rewardCoins: 300, rewardDiamonds: 10 }
+    ];
+
+    const TOURNAMENTS_DATA = [
+      { id: 't_praza', name: 'Copa da Praça Central', entryFee: 150, prize: '900 ★ + 15 💎', players: 8 },
+      { id: 't_mestres', name: 'Torneio dos Mestres de Damas', entryFee: 350, prize: '2.200 ★ + 30 💎', players: 8 }
+    ];
+
+    let coins = 2450;
+    let diamonds = 60;
+    let xp = 0;
+    let level = 1;
+    let winsCount = 0;
+    let lossesCount = 0;
+    let kingsMadeCount = 0;
+    let tradesCompletedCount = 0;
+
+    let equippedBoardId = 'classic';
+    let equippedPieceId = 'ivory_crimson';
+    let ownedBoards = ['classic'];
+    let ownedPieces = ['ivory_crimson'];
+    let ownedRelics = ['rel_coroa_ouro'];
+    let itemOrigins = {
+      'board:classic': 'Inicial',
+      'piece:ivory_crimson': 'Inicial',
+      'relic:rel_coroa_ouro': 'Conquista inicial'
+    };
+    let partnerOwnedItems = ['rel_brasao_safira'];
+    let claimedGoals = new Set();
+    let chestFilter = 'all';
+
+    let entryMode = 'new'; // 'new' | 'google' | 'guest'
+    let avatarState = { name: 'DamaMaster7', species: '🦊', coat: '#2563eb', accountType: 'new', googleEmail: '' };
+    let welcomeDraft = { name: 'DamaMaster7', species: '🦊', coat: '#2563eb', accountType: 'new', googleEmail: 'jogador.damas@gmail.com' };
+    let currentPlazaZone = 'central';
+    let playerChar = { x: 580, y: 315, targetX: 580, targetY: 315, emoji: '🦊', coat: '#2563eb', emote: '', emoteTimer: 0, walkPhase: 0 };
+    let nearbyOnlinePlayer = null;
+    let nearbyTableObj = null;
+    let pendingTradeInviteFrom = null;
+    let plazaAnimFrame = null;
+
+    let selectedOpponentType = 'bot';
+    let betMultiplier = 1;
+    let pvpYouConfirmed = false;
+    let pvpOppConfirmed = false;
+    let activeMatchStake = 200;
+    let activeMatchModeLabel = 'Treino / Robô';
+    let activeMatchDesignKey = 'classic';
+    let lastMatchConfig = { type: 'bot', opponentName: 'Bot_Iniciante', stake: 200, modeLabel: 'Treino / Robô' };
+    let matchSettled = false;
+
+    let tradePartnerName = 'Bia_Dama';
+    let myOfferedKeys = new Set();
+    let partnerOfferedKeys = new Set();
+    let myTradeConfirmed = false;
+    let partnerTradeConfirmed = false;
+    let tradeMessages = [];
+
+    let activeTournament = null;
+    let bracketRounds = [];
+    let currentRoundIdx = 0;
+    let pendingPayment = null;
+
+    let boardState = [];
+    let currentTurn = 'white';
+    let selectedSquare = null;
+    let validMovesForSelected = [];
+    let legalMovesMap = new Map();
+    let mustContinueCaptureFrom = null;
+    let turnTimerSeconds = 120;
+    let turnTimerInterval = null;
+
+    const rtChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(REALTIME_CHANNEL_NAME) : null;
+    if (rtChannel) {
+      rtChannel.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg || !msg.type) return;
+        if (msg.type === 'plaza_chat') {
+          appendChatLine(msg.sender, msg.text, msg.channel || 'GERAL', 'club');
+        } else if (msg.type === 'trade_invite' && msg.targetName === avatarState.name) {
+          pendingTradeInviteFrom = msg.fromName;
+          document.getElementById('tradeInviteText').textContent = `${msg.fromName} convidou você para negociar via /trade.`;
+          document.getElementById('tradeInviteModal').classList.add('active');
+        }
+      };
+    }
+
+    function broadcastRealtime(payload) {
+      if (rtChannel) {
+        try { rtChannel.postMessage(payload); } catch (_) {}
+      }
+    }
+
+    function showToast(text) {
+      const el = document.getElementById('feedbackToast');
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2700);
+    }
+
+    function getRankInfo(wins = winsCount) {
+      let current = PLAYER_RANKS[0];
+      for (const r of PLAYER_RANKS) {
+        if (wins >= r.minWins) current = r;
+      }
+      return current;
+    }
+
+    function addXp(amount) {
+      xp += amount;
+      while (xp >= level * 100) {
+        xp -= level * 100;
+        level += 1;
+        coins += 100;
+        showToast(`🎉 Subiu para o Nível ${level}! +100 ★ bônus.`);
+      }
+      updateProgressionUI();
+    }
+
+    function saveDamasProgress() {
+      try {
+        const payload = {
+          coins, diamonds, xp, level, winsCount, lossesCount, kingsMadeCount, tradesCompletedCount,
+          equippedBoardId, equippedPieceId, ownedBoards, ownedPieces, ownedRelics, itemOrigins,
+          partnerOwnedItems, claimedGoals: Array.from(claimedGoals), avatarState, currentPlazaZone
+        };
+        localStorage.setItem(DAMAS_STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.warn('Falha ao salvar:', err);
+      }
+    }
+
+    function loadDamasProgress() {
+      try {
+        const raw = localStorage.getItem(DAMAS_STORAGE_KEY);
+        if (!raw) return false;
+        const d = JSON.parse(raw);
+
+        if (typeof d.coins === 'number') coins = d.coins;
+        if (typeof d.diamonds === 'number') diamonds = d.diamonds;
+        if (typeof d.xp === 'number') xp = d.xp;
+        if (typeof d.level === 'number') level = d.level;
+        if (typeof d.winsCount === 'number') winsCount = d.winsCount;
+        if (typeof d.lossesCount === 'number') lossesCount = d.lossesCount;
+        if (typeof d.kingsMadeCount === 'number') kingsMadeCount = d.kingsMadeCount;
+        if (typeof d.tradesCompletedCount === 'number') tradesCompletedCount = d.tradesCompletedCount;
+
+        if (d.equippedBoardId) equippedBoardId = d.equippedBoardId;
+        if (d.equippedPieceId) equippedPieceId = d.equippedPieceId;
+        if (Array.isArray(d.ownedBoards) && d.ownedBoards.length) ownedBoards = d.ownedBoards;
+        if (Array.isArray(d.ownedPieces) && d.ownedPieces.length) ownedPieces = d.ownedPieces;
+        if (Array.isArray(d.ownedRelics) && d.ownedRelics.length) ownedRelics = d.ownedRelics;
+        if (d.itemOrigins && typeof d.itemOrigins === 'object') Object.assign(itemOrigins, d.itemOrigins);
+        if (Array.isArray(d.partnerOwnedItems)) partnerOwnedItems = d.partnerOwnedItems;
+
+        if (Array.isArray(d.claimedGoals)) {
+          claimedGoals.clear();
+          d.claimedGoals.forEach(id => claimedGoals.add(id));
+        }
+
+        if (d.avatarState && typeof d.avatarState === 'object') {
+          Object.assign(avatarState, d.avatarState);
+          Object.assign(welcomeDraft, d.avatarState);
+          playerChar.emoji = avatarState.species || '🦊';
+          playerChar.coat = avatarState.coat || '#2563eb';
+          const nameInput = document.getElementById('welcomeNameInput');
+          if (nameInput) nameInput.value = avatarState.name;
+        }
+
+        if (d.currentPlazaZone && ZONE_META[d.currentPlazaZone]) {
+          currentPlazaZone = d.currentPlazaZone;
+        }
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function selectEntryMode(mode) {
+      entryMode = mode;
+      welcomeDraft.accountType = mode;
+
+      document.getElementById('entryBtnNew').classList.toggle('active', mode === 'new');
+      document.getElementById('entryBtnGoogle').classList.toggle('active', mode === 'google');
+      document.getElementById('entryBtnGuest').classList.toggle('active', mode === 'guest');
+
+      document.getElementById('googleAccountBox').style.display = mode === 'google' ? 'block' : 'none';
+
+      const nameInput = document.getElementById('welcomeNameInput');
+      const primaryBtn = document.getElementById('primaryEntryActionBtn');
+      const nickLabel = document.getElementById('nicknameFieldLabel');
+
+      if (mode === 'new') {
+        nickLabel.textContent = 'Seu Nickname no Salão (Conta Nova)';
+        if (nameInput.value.startsWith('Visitante_')) nameInput.value = 'DamaMaster7';
+        primaryBtn.className = 'action-btn';
+        primaryBtn.textContent = '✨ Criar Conta e Entrar na Praça';
+      } else if (mode === 'google') {
+        nickLabel.textContent = 'Apelido Vinculado à Conta Google';
+        const mail = (document.getElementById('welcomeGoogleEmail').value || 'jogador.damas@gmail.com').trim();
+        const prefix = mail.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '').slice(0, 14);
+        if (prefix) nameInput.value = prefix;
+        primaryBtn.className = 'action-btn google-btn';
+        primaryBtn.textContent = '🔐 Entrar com Conta Google';
+      } else {
+        nickLabel.textContent = 'Nome de Visitante (Opcional)';
+        nameInput.value = `Visitante_${Math.floor(100 + Math.random() * 899)}`;
+        primaryBtn.className = 'action-btn secondary';
+        primaryBtn.textContent = '👤 Entrar como Visitante';
+      }
+
+      syncWelcomeDraft();
+    }
+
+    function syncWelcomeDraft() {
+      const input = document.getElementById('welcomeNameInput');
+      const gInput = document.getElementById('welcomeGoogleEmail');
+      welcomeDraft.name = (input.value || '').trim() || (entryMode === 'guest' ? 'Visitante_01' : 'DamaMaster7');
+      welcomeDraft.googleEmail = (gInput ? gInput.value : '').trim();
+      welcomeDraft.accountType = entryMode;
+
+      document.getElementById('welcomePreviewName').textContent = welcomeDraft.name;
+      const ring = document.getElementById('welcomeAvatarRing');
+      ring.textContent = welcomeDraft.species;
+      ring.style.background = welcomeDraft.coat;
+
+      const typeLabelEl = document.getElementById('welcomePreviewAccountType');
+      if (entryMode === 'google') {
+        typeLabelEl.textContent = `Google: ${welcomeDraft.googleEmail || 'conta@gmail.com'}`;
+      } else if (entryMode === 'guest') {
+        typeLabelEl.textContent = 'Modo Visitante (Acesso Rápido)';
+      } else {
+        typeLabelEl.textContent = 'Conta Nova (Criando do Zero)';
+      }
+    }
+
+    function selectWelcomeOption(key, val, btn) {
+      welcomeDraft[key] = val;
+      if (btn && btn.parentElement) {
+        btn.parentElement.querySelectorAll('.choice-chip').forEach(c => c.classList.remove('selected'));
+        btn.classList.add('selected');
+      }
+      syncWelcomeDraft();
+    }
+
+    function applyAvatarToHud() {
+      const rank = getRankInfo();
+      const hudBadge = document.getElementById('hudAvatarEmoji');
+      if (hudBadge && hudBadge.childNodes[0]) hudBadge.childNodes[0].nodeValue = avatarState.species;
+      document.getElementById('hudLevelPill').textContent = `NV.${level}`;
+      document.getElementById('hudPlayerName').textContent = avatarState.name;
+      document.getElementById('hudRankTag').textContent = `${rank.label} • ${winsCount}V / ${lossesCount}D`;
+      document.getElementById('welcomePreviewTitle').textContent = `${rank.label} • Nv. ${level}`;
+      playerChar.emoji = avatarState.species;
+      playerChar.coat = avatarState.coat;
+    }
+
+    function confirmEntryMode() {
+      syncWelcomeDraft();
+      avatarState.name = welcomeDraft.name;
+      avatarState.species = welcomeDraft.species;
+      avatarState.coat = welcomeDraft.coat;
+      avatarState.accountType = entryMode;
+      avatarState.googleEmail = entryMode === 'google' ? welcomeDraft.googleEmail : '';
+
+      if (entryMode === 'new') {
+        coins = Math.max(coins, 2450);
+        diamonds = Math.max(diamonds, 60);
+        showToast(`✨ Conta criada do zero para ${avatarState.name}!`);
+      } else if (entryMode === 'google') {
+        coins += 250;
+        diamonds += 10;
+        showToast(`🔐 Conectado via Google (${avatarState.googleEmail})! +250 ★ e +10 💎.`);
+      } else {
+        showToast(`👤 Entrou como Visitante (${avatarState.name}).`);
+      }
+
+      applyAvatarToHud();
+      updateCurrenciesUI();
+      updateProgressionUI();
+      saveDamasProgress();
+      switchView('plazaView');
+    }
+
+    function enterClubFromWelcome() {
+      confirmEntryMode();
+    }
+
+    function enterAndQuickMatch() {
+      syncWelcomeDraft();
+      avatarState.name = welcomeDraft.name;
+      avatarState.species = welcomeDraft.species;
+      avatarState.coat = welcomeDraft.coat;
+      avatarState.accountType = entryMode;
+      applyAvatarToHud();
+      saveDamasProgress();
+      startQuickMatch('bot', getSelectedQuickStake());
+    }
+
+    function updateCurrenciesUI() {
+      document.getElementById('coinDisplay').textContent = coins.toLocaleString('pt-BR');
+      document.getElementById('diamondDisplay').textContent = diamonds.toLocaleString('pt-BR');
+      document.getElementById('tradeMyDiamonds').textContent = diamonds;
+      saveDamasProgress();
+    }
+
+    function updateProgressionUI() {
+      const rank = getRankInfo();
+      applyAvatarToHud();
+      document.getElementById('statRank').textContent = rank.label;
+      document.getElementById('statRecord').textContent = `${winsCount}V / ${lossesCount}D`;
+      document.getElementById('statLevelXp').textContent = `Nv. ${level} (${xp}/${level * 100} XP)`;
+      document.getElementById('statKings').textContent = String(kingsMadeCount);
+      renderGoals();
+      renderRanking();
+      saveDamasProgress();
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll('.view-layer').forEach(v => v.classList.remove('active'));
+      const target = document.getElementById(viewId);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.side-tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.view === viewId);
+      });
+
+      if (viewId !== 'boardStage') {
+        stopTurnClock();
+      }
+      if (viewId === 'plazaView') {
+        switchPlazaZone(currentPlazaZone);
+        startPlazaLoop();
+      } else {
+        stopPlazaLoop();
+      }
+
+      if (viewId === 'shopView') renderShop();
+      else if (viewId === 'chestView') renderChest();
+      else if (viewId === 'goalsView') renderGoals();
+      else if (viewId === 'rankingView') renderRanking();
+      else if (viewId === 'tournamentsView') renderTournaments();
+      else if (viewId === 'betView') {
+        updateStakeSummary();
+        resetPvpConfirmations();
+      }
+    }
+
+    function openPaymentModal(type, amount) {
+      pendingPayment = { type, amount };
+      document.getElementById('payModalTitle').textContent = type === 'coins'
+        ? `💳 Comprar +${amount.toLocaleString('pt-BR')} Moedas ★`
+        : `💎 Comprar +${amount} Diamantes 💎`;
+      document.getElementById('paymentModal').classList.add('active');
+    }
+
+    function closePaymentModal() {
+      pendingPayment = null;
+      document.getElementById('paymentModal').classList.remove('active');
+    }
+
+    function confirmCheckoutPayment() {
+      if (!pendingPayment) return;
+      const gateway = document.getElementById('payGatewaySelect').value;
+      if (pendingPayment.type === 'coins') {
+        coins += pendingPayment.amount;
+        showToast(`✅ +${pendingPayment.amount} ★ creditados via ${gateway}.`);
+      } else {
+        diamonds += pendingPayment.amount;
+        showToast(`💎 +${pendingPayment.amount} 💎 creditados via ${gateway}.`);
+      }
+      closePaymentModal();
+      updateCurrenciesUI();
+    }
+
+    function renderShop() {
+      const grid = document.getElementById('shopGrid');
+      grid.innerHTML = '';
+
+      SHOP_BOARDS.forEach(item => {
+        const owned = ownedBoards.includes(item.id);
+        const equipped = equippedBoardId === item.id;
+        const theme = BOARD_THEMES[item.themeKey];
+        const card = document.createElement('div');
+        card.className = `rich-item-card ${item.currency === 'diamonds' ? 'diamond-item' : ''} ${equipped ? 'equipped' : ''}`;
+        card.innerHTML = `
+          <div>
+            <div class="mini-board-preview">
+              ${Array.from({ length: 8 }, (_, i) => `<div style="background:${(Math.floor(i/4)+i)%2===0 ? theme.light : theme.dark}"></div>`).join('')}
+            </div>
+            <div style="font-weight:800; font-size:0.78rem;">${item.name}</div>
+            <span class="rarity-badge ${item.currency === 'diamonds' ? 'diamond-tag' : ''}">${item.rarity}</span>
+          </div>
+          <div>
+            ${owned
+              ? `<button type="button" class="action-btn secondary" style="width:100%;" onclick="equipBoard('${item.id}')">${equipped ? '✓ Equipado' : 'Equipar'}</button>`
+              : `<button type="button" class="action-btn ${item.currency === 'diamonds' ? 'diamond-btn' : ''}" style="width:100%;" onclick="buyShopItem('board', '${item.id}')">Comprar (${item.price} ${item.currency === 'diamonds' ? '💎' : '★'})</button>`
+            }
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      SHOP_PIECES.forEach(item => {
+        const owned = ownedPieces.includes(item.id);
+        const equipped = equippedPieceId === item.id;
+        const theme = PIECE_THEMES[item.themeKey];
+        const card = document.createElement('div');
+        card.className = `rich-item-card ${item.currency === 'diamonds' ? 'diamond-item' : ''} ${equipped ? 'equipped' : ''}`;
+        card.innerHTML = `
+          <div>
+            <div class="mini-pieces-preview">
+              <div class="demo-disc" style="background:${theme.demoW}; border:2px solid ${theme.wBorder};"></div>
+              <div class="demo-disc" style="background:${theme.demoB}; border:2px solid ${theme.bBorder};"></div>
+            </div>
+            <div style="font-weight:800; font-size:0.78rem;">${item.name}</div>
+            <span class="rarity-badge ${item.currency === 'diamonds' ? 'diamond-tag' : ''}">${item.rarity}</span>
+          </div>
+          <div>
+            ${owned
+              ? `<button type="button" class="action-btn secondary" style="width:100%;" onclick="equipPiece('${item.id}')">${equipped ? '✓ Equipado' : 'Equipar'}</button>`
+              : `<button type="button" class="action-btn ${item.currency === 'diamonds' ? 'diamond-btn' : ''}" style="width:100%;" onclick="buyShopItem('piece', '${item.id}')">Comprar (${item.price} ${item.currency === 'diamonds' ? '💎' : '★'})</button>`
+            }
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function buyShopItem(kind, id) {
+      if (kind === 'board') {
+        const item = SHOP_BOARDS.find(b => b.id === id);
+        if (!item || ownedBoards.includes(id)) return;
+        if (item.currency === 'coins') {
+          if (coins < item.price) return showToast('Moedas ★ insuficientes!');
+          coins -= item.price;
+        } else {
+          if (diamonds < item.price) return showToast('Diamantes 💎 insuficientes!');
+          diamonds -= item.price;
+        }
+        ownedBoards.push(id);
+        itemOrigins[`board:${id}`] = 'Comprado na Loja';
+        equippedBoardId = id;
+        showToast(`${item.name} adquirido e equipado!`);
+      } else {
+        const item = SHOP_PIECES.find(p => p.id === id);
+        if (!item || ownedPieces.includes(id)) return;
+        if (item.currency === 'coins') {
+          if (coins < item.price) return showToast('Moedas ★ insuficientes!');
+          coins -= item.price;
+        } else {
+          if (diamonds < item.price) return showToast('Diamantes 💎 insuficientes!');
+          diamonds -= item.price;
+        }
+        ownedPieces.push(id);
+        itemOrigins[`piece:${id}`] = 'Comprado na Loja';
+        equippedPieceId = id;
+        showToast(`${item.name} adquirido e equipado!`);
+      }
+      updateCurrenciesUI();
+      renderShop();
+      renderBoard();
+    }
+
+    function equipBoard(id) {
+      if (!ownedBoards.includes(id)) return;
+      equippedBoardId = id;
+      saveDamasProgress();
+      renderShop();
+      renderChest();
+      renderBoard();
+      showToast('Tabuleiro equipado!');
+    }
+
+    function equipPiece(id) {
+      if (!ownedPieces.includes(id)) return;
+      equippedPieceId = id;
+      saveDamasProgress();
+      renderShop();
+      renderChest();
+      renderBoard();
+      showToast('Conjunto de peças equipado!');
+    }
+
+    function setChestFilter(filter, btn) {
+      chestFilter = filter;
+      document.querySelectorAll('.chest-filter-row .choice-chip').forEach(b => b.classList.remove('selected'));
+      if (btn) btn.classList.add('selected');
+      renderChest();
+    }
+
+    function renderChest() {
+      const grid = document.getElementById('chestGrid');
+      grid.innerHTML = '';
+
+      if (chestFilter === 'all' || chestFilter === 'boards') {
+        ownedBoards.forEach(id => {
+          const item = SHOP_BOARDS.find(b => b.id === id);
+          if (!item) return;
+          const theme = BOARD_THEMES[item.themeKey];
+          const origin = itemOrigins[`board:${id}`] || 'Baú';
+          const isTraded = origin.toLowerCase().includes('trade');
+          const equipped = equippedBoardId === id;
+          const el = document.createElement('div');
+          el.className = `rich-item-card ${equipped ? 'equipped' : ''}`;
+          el.innerHTML = `
+            <div>
+              <div class="mini-board-preview">
+                ${Array.from({ length: 8 }, (_, i) => `<div style="background:${(Math.floor(i/4)+i)%2===0 ? theme.light : theme.dark}"></div>`).join('')}
+              </div>
+              <div style="font-weight:800; font-size:0.78rem;">${item.name}</div>
+              <span class="chest-origin-tag ${isTraded ? 'traded' : ''}">${origin}</span>
+            </div>
+            <button type="button" class="action-btn secondary" style="width:100%;" onclick="equipBoard('${id}')">${equipped ? '✓ Equipado' : 'Equipar'}</button>
+          `;
+          grid.appendChild(el);
+        });
+      }
+
+      if (chestFilter === 'all' || chestFilter === 'pieces') {
+        ownedPieces.forEach(id => {
+          const item = SHOP_PIECES.find(p => p.id === id);
+          if (!item) return;
+          const theme = PIECE_THEMES[item.themeKey];
+          const origin = itemOrigins[`piece:${id}`] || 'Baú';
+          const isTraded = origin.toLowerCase().includes('trade');
+          const equipped = equippedPieceId === id;
+          const el = document.createElement('div');
+          el.className = `rich-item-card ${equipped ? 'equipped' : ''}`;
+          el.innerHTML = `
+            <div>
+              <div class="mini-pieces-preview">
+                <div class="demo-disc" style="background:${theme.demoW}; border:2px solid ${theme.wBorder};"></div>
+                <div class="demo-disc" style="background:${theme.demoB}; border:2px solid ${theme.bBorder};"></div>
+              </div>
+              <div style="font-weight:800; font-size:0.78rem;">${item.name}</div>
+              <span class="chest-origin-tag ${isTraded ? 'traded' : ''}">${origin}</span>
+            </div>
+            <button type="button" class="action-btn secondary" style="width:100%;" onclick="equipPiece('${id}')">${equipped ? '✓ Equipado' : 'Equipar'}</button>
+          `;
+          grid.appendChild(el);
+        });
+      }
+
+      if (chestFilter === 'all' || chestFilter === 'relics') {
+        ownedRelics.forEach(relId => {
+          const rel = RELIC_CATALOG[relId];
+          if (!rel) return;
+          const origin = itemOrigins[`relic:${relId}`] || 'Baú';
+          const isTraded = origin.toLowerCase().includes('trade');
+          const el = document.createElement('div');
+          el.className = 'rich-item-card diamond-item';
+          el.innerHTML = `
+            <div>
+              <div class="mini-pieces-preview" style="font-size:1.4rem;">${rel.emoji}</div>
+              <div style="font-weight:800; font-size:0.78rem;">${rel.name}</div>
+              <span class="chest-origin-tag ${isTraded ? 'traded' : ''}">${origin}</span>
+            </div>
+            <span class="rarity-badge diamond-tag">${rel.rarity}</span>
+          `;
+          grid.appendChild(el);
+        });
+      }
+    }
+
+    function renderGoals() {
+      const grid = document.getElementById('goalsGrid');
+      grid.innerHTML = '';
+      GOALS_LIST.forEach(g => {
+        const cur = g.target();
+        const pct = Math.min(100, Math.round((cur / g.goal) * 100));
+        const completed = cur >= g.goal;
+        const claimed = claimedGoals.has(g.id);
+        const card = document.createElement('div');
+        card.className = `goal-card ${completed ? 'done' : ''}`;
+        card.innerHTML = `
+          <div style="font-weight:800; font-size:0.8rem;">${g.title}</div>
+          <div style="font-size:0.69rem; color:var(--muted);">${g.desc}</div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem;">
+            <span>${Math.min(cur, g.goal)}/${g.goal} • +${g.rewardCoins} ★ / +${g.rewardDiamonds} 💎</span>
+            ${claimed
+              ? `<span style="color:#86efac; font-weight:800;">✓ Resgatado</span>`
+              : `<button type="button" class="action-btn" ${completed ? '' : 'disabled'} onclick="claimGoal('${g.id}')">Resgatar</button>`
+            }
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function claimGoal(id) {
+      const g = GOALS_LIST.find(x => x.id === id);
+      if (!g || claimedGoals.has(id) || g.target() < g.goal) return;
+      claimedGoals.add(id);
+      coins += g.rewardCoins;
+      diamonds += g.rewardDiamonds;
+      addXp(60);
+      updateCurrenciesUI();
+      renderGoals();
+      showToast(`🎁 Meta resgatada: +${g.rewardCoins} ★ e +${g.rewardDiamonds} 💎!`);
+    }
+
+    function renderRanking() {
+      const myRank = getRankInfo();
+      const rows = [
+        { name: avatarState.name, rank: myRank.label, wins: winsCount, losses: lossesCount, coins, isMe: true },
+        { name: 'Raposa_Pro', rank: '💎 Diamante Mestre', wins: 15, losses: 4, coins: 6800, isMe: false },
+        { name: 'Bia_Dama', rank: '🥈 Prata Tática', wins: 7, losses: 3, coins: 3950, isMe: false },
+        { name: 'Lobo_Cinza', rank: '🥉 Bronze de Praça', wins: 4, losses: 3, coins: 2600, isMe: false },
+        { name: 'Novato_Lucas', rank: '🌱 Recruta Iniciante', wins: 1, losses: 2, coins: 1450, isMe: false }
+      ].sort((a, b) => b.wins - a.wins || b.coins - a.coins);
+
+      const tbody = document.getElementById('rankingBody');
+      tbody.innerHTML = rows.map((r, idx) => `
+        <tr class="${r.isMe ? 'me-row' : ''}">
+          <td>#${idx + 1}</td>
+          <td>${r.name} ${r.isMe ? '(Você)' : ''}</td>
+          <td>${r.rank}</td>
+          <td>${r.wins}V / ${r.losses}D</td>
+          <td style="color:var(--gold); font-weight:800;">${r.coins.toLocaleString('pt-BR')} ★</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderTournaments() {
+      const list = document.getElementById('tournamentsList');
+      list.innerHTML = TOURNAMENTS_DATA.map(t => `
+        <div class="tournament-item">
+          <div style="font-weight:900; font-size:0.84rem;">${t.name}</div>
+          <div style="font-size:0.7rem; color:var(--muted);">Inscrição: ${t.entryFee} ★ • ${t.players} jogadores</div>
+          <div class="tournament-prize">Prêmio: ${t.prize}</div>
+          <button type="button" class="action-btn" onclick="joinTournament('${t.id}')">Inscrever-se (${t.entryFee} ★)</button>
+        </div>
+      `).join('');
+    }
+
+    function joinTournament(id) {
+      const t = TOURNAMENTS_DATA.find(x => x.id === id);
+      if (!t) return;
+      if (coins < t.entryFee) return showToast('Moedas ★ insuficientes para inscrição!');
+      coins -= t.entryFee;
+      updateCurrenciesUI();
+      activeTournament = t;
+      currentRoundIdx = 0;
+
+      const competitors = [avatarState.name, 'Lobo_Cinza', 'Bia_Dama', 'Novato_Lucas', 'Coruja_Azul', 'Urso_Norte', 'Gato_Sombra', 'Raposa_Pro'];
+      const qf = [];
+      for (let i = 0; i < 8; i += 2) {
+        qf.push({ p1: competitors[i], p2: competitors[i + 1], winner: null });
+      }
+      bracketRounds = [
+        { name: 'Quartas de Final', matches: qf },
+        { name: 'Semifinal', matches: [{ p1: '?', p2: '?', winner: null }, { p1: '?', p2: '?', winner: null }] },
+        { name: 'Final', matches: [{ p1: '?', p2: '?', winner: null }] }
+      ];
+      document.getElementById('bracketBox').style.display = 'block';
+      document.getElementById('bracketTitle').textContent = `Chave — ${t.name}`;
+      document.getElementById('advanceBracketBtn').disabled = false;
+      renderBracket();
+      showToast(`🏆 Inscrito em ${t.name}!`);
+    }
+
+    function renderBracket() {
+      const grid = document.getElementById('bracketGrid');
+      grid.innerHTML = bracketRounds.map(round => `
+        <div class="bracket-col">
+          <div class="bracket-col-title">${round.name}</div>
+          ${round.matches.map(m => {
+            const hasUser = m.p1 === avatarState.name || m.p2 === avatarState.name;
+            return `
+              <div class="match-box ${hasUser ? 'user-match' : ''}">
+                <div class="match-player ${m.winner === m.p1 ? 'winner' : ''}"><span>${m.p1}</span><span>${m.winner === m.p1 ? '✓' : ''}</span></div>
+                <div class="match-player ${m.winner === m.p2 ? 'winner' : ''}"><span>${m.p2}</span><span>${m.winner === m.p2 ? '✓' : ''}</span></div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `).join('');
+    }
+
+    function advanceTournamentRound() {
+      if (!activeTournament || currentRoundIdx >= bracketRounds.length) return;
+      const round = bracketRounds[currentRoundIdx];
+
+      round.matches.forEach(m => {
+        const userIn = m.p1 === avatarState.name || m.p2 === avatarState.name;
+        if (userIn) {
+          m.winner = avatarState.name;
+          winsCount += 1;
+          addXp(45);
+        } else {
+          m.winner = Math.random() < 0.5 ? m.p1 : m.p2;
+        }
+      });
+
+      if (currentRoundIdx + 1 < bracketRounds.length) {
+        const nextRound = bracketRounds[currentRoundIdx + 1];
+        for (let i = 0; i < nextRound.matches.length; i++) {
+          nextRound.matches[i].p1 = round.matches[i * 2].winner;
+          nextRound.matches[i].p2 = round.matches[i * 2 + 1].winner;
+        }
+        currentRoundIdx += 1;
+        renderBracket();
+        updateProgressionUI();
+        showToast(`${round.name} concluída! Avançou para ${bracketRounds[currentRoundIdx].name}.`);
+      } else {
+        const champion = round.matches[0].winner;
+        renderBracket();
+        document.getElementById('advanceBracketBtn').disabled = true;
+        if (champion === avatarState.name) {
+          coins += 900;
+          diamonds += 15;
+          updateCurrenciesUI();
+          showToast(`🏆 CAMPEÃO de ${activeTournament.name}! +900 ★ e +15 💎!`);
+        }
+        updateProgressionUI();
+      }
+    }
+
+    function openTradeScreenWith(partnerName) {
+      tradePartnerName = ONLINE_PEERS[partnerName] ? partnerName : 'Bia_Dama';
+      myOfferedKeys.clear();
+      partnerOfferedKeys.clear();
+      myTradeConfirmed = false;
+      partnerTradeConfirmed = false;
+      document.getElementById('myOfferDiamondsInput').value = 0;
+      tradeMessages = [
+        { who: 'Sistema', text: `Negociação /trade aberta com ${tradePartnerName}. Marque itens ou 💎 e clique em Confirmar.` }
+      ];
+      switchView('tradeView');
+      renderTradeScreen();
+    }
+
+    function initiateTradeWithNearby() {
+      const target = nearbyOnlinePlayer ? nearbyOnlinePlayer.name : 'Bia_Dama';
+      broadcastRealtime({ type: 'trade_invite', fromName: avatarState.name, targetName: target });
+      openTradeScreenWith(target);
+      showToast(`🤝 Convite /trade enviado para ${target}.`);
+    }
+
+    function respondTradeInvite(accepted) {
+      document.getElementById('tradeInviteModal').classList.remove('active');
+      if (accepted && pendingTradeInviteFrom) {
+        openTradeScreenWith(pendingTradeInviteFrom);
+      } else {
+        showToast('Convite /trade recusado.');
+      }
+      pendingTradeInviteFrom = null;
+    }
+
+    function getMyTradableEntries() {
+      const list = [];
+      ownedBoards.forEach(id => {
+        if (id === 'classic' || id === equippedBoardId) return;
+        const b = SHOP_BOARDS.find(x => x.id === id);
+        if (b) list.push({ key: `board:${id}`, kind: 'board', id, label: b.name, themeKey: b.themeKey });
+      });
+      ownedPieces.forEach(id => {
+        if (id === 'ivory_crimson' || id === equippedPieceId) return;
+        const p = SHOP_PIECES.find(x => x.id === id);
+        if (p) list.push({ key: `piece:${id}`, kind: 'piece', id, label: p.name, themeKey: p.themeKey });
+      });
+      ownedRelics.forEach(relId => {
+        const r = RELIC_CATALOG[relId];
+        if (r) list.push({ key: `relic:${relId}`, kind: 'relic', id: relId, label: r.name, emoji: r.emoji });
+      });
+      return list;
+    }
+
+    function getPartnerTradableEntries() {
+      const peer = ONLINE_PEERS[tradePartnerName] || ONLINE_PEERS['Bia_Dama'];
+      const list = [];
+      (peer.items || []).forEach(relId => {
+        const r = RELIC_CATALOG[relId];
+        if (r) list.push({ key: `relic:${relId}`, kind: 'relic', id: relId, label: r.name, emoji: r.emoji });
+      });
+      return list;
+    }
+
+    function toggleOfferItem(side, key) {
+      if (side === 'my') {
+        if (myOfferedKeys.has(key)) myOfferedKeys.delete(key);
+        else myOfferedKeys.add(key);
+        myTradeConfirmed = false;
+      } else {
+        if (partnerOfferedKeys.has(key)) partnerOfferedKeys.delete(key);
+        else partnerOfferedKeys.add(key);
+        partnerTradeConfirmed = partnerOfferedKeys.size > 0;
+      }
+      renderTradeScreen();
+    }
+
+    function clearTradeOffers() {
+      myOfferedKeys.clear();
+      partnerOfferedKeys.clear();
+      myTradeConfirmed = false;
+      partnerTradeConfirmed = false;
+      document.getElementById('myOfferDiamondsInput').value = 0;
+      renderTradeScreen();
+    }
+
+    function toggleConfirmMyTrade() {
+      myTradeConfirmed = !myTradeConfirmed;
+      if (myTradeConfirmed && (myOfferedKeys.size > 0 || Number(document.getElementById('myOfferDiamondsInput').value || 0) > 0)) {
+        if (partnerOfferedKeys.size === 0) {
+          const pItems = getPartnerTradableEntries();
+          if (pItems.length) partnerOfferedKeys.add(pItems[0].key);
+        }
+        partnerTradeConfirmed = true;
+      }
+      renderTradeScreen();
+    }
+
+    function finalizeTrade() {
+      if (!myTradeConfirmed || !partnerTradeConfirmed) return;
+      const myD = Math.max(0, Math.floor(Number(document.getElementById('myOfferDiamondsInput').value || 0)));
+      if (myD > diamonds) return showToast('Você não tem Diamantes 💎 suficientes para essa oferta!');
+
+      if (myD > 0) diamonds -= myD;
+
+      myOfferedKeys.forEach(key => {
+        const [kind, id] = key.split(':');
+        if (kind === 'board') ownedBoards = ownedBoards.filter(x => x !== id);
+        if (kind === 'piece') ownedPieces = ownedPieces.filter(x => x !== id);
+        if (kind === 'relic') ownedRelics = ownedRelics.filter(x => x !== id);
+      });
+
+      partnerOfferedKeys.forEach(key => {
+        const [kind, id] = key.split(':');
+        if (kind === 'relic' && !ownedRelics.includes(id)) {
+          ownedRelics.push(id);
+          itemOrigins[`relic:${id}`] = `Recebido via /trade com ${tradePartnerName}`;
+        }
+      });
+
+      tradesCompletedCount += 1;
+      addXp(35);
+      updateCurrenciesUI();
+      updateProgressionUI();
+      clearTradeOffers();
+      showToast(`🤝 Troca concluída com ${tradePartnerName}! Item adicionado ao seu Baú.`);
+    }
+
+    function renderTradeScreen() {
+      document.getElementById('myTradeTitle').textContent = `📦 Sua Oferta (${avatarState.name})`;
+      document.getElementById('partnerTradeTitle').textContent = `🌐 Oferta de ${tradePartnerName}`;
+
+      const myStatusEl = document.getElementById('myTradeStatus');
+      myStatusEl.textContent = myTradeConfirmed ? 'Confirmado ✓' : 'Editando';
+      myStatusEl.className = `status-chip ${myTradeConfirmed ? 'ok' : ''}`;
+
+      const pStatusEl = document.getElementById('partnerTradeStatus');
+      pStatusEl.textContent = partnerTradeConfirmed ? 'Pronto ✓' : 'Aguardando';
+      pStatusEl.className = `status-chip ${partnerTradeConfirmed ? 'ok' : ''}`;
+
+      const myD = Math.max(0, Math.floor(Number(document.getElementById('myOfferDiamondsInput').value || 0)));
+      const myEntries = getMyTradableEntries();
+      const myBanner = document.getElementById('myOfferSummary');
+      myBanner.innerHTML = '';
+      if (myD > 0) {
+        const pill = document.createElement('span');
+        pill.className = 'offer-pill-badge';
+        pill.textContent = `${myD} 💎`;
+        myBanner.appendChild(pill);
+      }
+      myOfferedKeys.forEach(k => {
+        const found = myEntries.find(e => e.key === k);
+        if (found) {
+          const pill = document.createElement('span');
+          pill.className = 'offer-pill-badge';
+          pill.textContent = `${found.label} ✕`;
+          pill.onclick = () => toggleOfferItem('my', k);
+          myBanner.appendChild(pill);
+        }
+      });
+      if (!myBanner.children.length) myBanner.textContent = 'Nenhum item ou 💎 selecionado.';
+
+      const myListEl = document.getElementById('myTradeItems');
+      myListEl.innerHTML = '';
+      myEntries.forEach(entry => {
+        const offered = myOfferedKeys.has(entry.key);
+        const card = document.createElement('div');
+        card.className = `trade-visual-card ${offered ? 'offered' : ''}`;
+        card.innerHTML = `
+          <div>${entry.label}</div>
+          <button type="button" class="offer-toggle-chip" onclick="toggleOfferItem('my', '${entry.key}')">${offered ? 'OFERTADO ✓' : 'OFERTA'}</button>
+        `;
+        myListEl.appendChild(card);
+      });
+
+      const pEntries = getPartnerTradableEntries();
+      const pBanner = document.getElementById('partnerOfferSummary');
+      pBanner.innerHTML = '';
+      partnerOfferedKeys.forEach(k => {
+        const found = pEntries.find(e => e.key === k);
+        if (found) {
+          const pill = document.createElement('span');
+          pill.className = 'offer-pill-badge';
+          pill.textContent = found.label;
+          pBanner.appendChild(pill);
+        }
+      });
+      if (!pBanner.children.length) pBanner.textContent = 'Clique em OFERTA nos itens do parceiro para simular troca.';
+
+      const pListEl = document.getElementById('partnerTradeItems');
+      pListEl.innerHTML = '';
+      pEntries.forEach(entry => {
+        const offered = partnerOfferedKeys.has(entry.key);
+        const card = document.createElement('div');
+        card.className = `trade-visual-card ${offered ? 'offered' : ''}`;
+        card.innerHTML = `
+          <div class="trade-relic-thumb">${entry.emoji || '💠'}</div>
+          <div>${entry.label}</div>
+          <button type="button" class="offer-toggle-chip" onclick="toggleOfferItem('partner', '${entry.key}')">${offered ? 'OFERTADO ✓' : 'OFERTA'}</button>
+        `;
+        pListEl.appendChild(card);
+      });
+
+      document.getElementById('finalizeTradeBtn').disabled = !(myTradeConfirmed && partnerTradeConfirmed);
+
+      const chatEl = document.getElementById('tradeChatMessages');
+      chatEl.innerHTML = tradeMessages.map(m => `
+        <div class="match-msg"><span class="who-opp">${m.who}:</span> ${m.text}</div>
+      `).join('');
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function sendTradeChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('tradeChatInput');
+      const txt = (input.value || '').trim();
+      if (!txt) return;
+      tradeMessages.push({ who: avatarState.name, text: txt });
+      tradeMessages.push({ who: tradePartnerName, text: 'Combinado! Veja os itens marcados na tela.' });
+      input.value = '';
+      renderTradeScreen();
+    }
+
+    function getSelectedQuickStake() {
+      const sel = document.getElementById('quickStakeSelect');
+      return sel ? Math.max(0, Number(sel.value || 0)) : 0;
+    }
+
+    function selectOpponentType(type) {
+      selectedOpponentType = type;
+      document.getElementById('modeBotBtn').classList.toggle('selected', type === 'bot');
+      document.getElementById('modeOnlineBtn').classList.toggle('selected', type === 'online');
+      document.getElementById('botSelectWrapper').style.display = type === 'bot' ? 'flex' : 'none';
+      document.getElementById('onlineSelectWrapper').style.display = type === 'online' ? 'flex' : 'none';
+      document.getElementById('botStartRow').style.display = type === 'bot' ? 'flex' : 'none';
+      document.getElementById('onlineConfirmRow').style.display = type === 'online' ? 'block' : 'none';
+      resetPvpConfirmations();
+    }
+
+    function setBetMultiplier(mult) {
+      betMultiplier = mult;
+      document.getElementById('mult1Btn').classList.toggle('active', mult === 1);
+      document.getElementById('mult2Btn').classList.toggle('active', mult === 2);
+      document.getElementById('mult4Btn').classList.toggle('active', mult === 4);
+      resetPvpConfirmations();
+      updateStakeSummary();
+    }
+
+    function updateStakeSummary() {
+      const base = Number(document.getElementById('baseStakeSelect').value || 0);
+      const totalStake = base * betMultiplier;
+      document.getElementById('finalStakeDisplay').textContent =
+        `Aposta: ${totalStake.toLocaleString('pt-BR')} ★ (${betMultiplier}x) • Pote: ${(totalStake * 2).toLocaleString('pt-BR')} ★`;
+    }
+
+    function resetPvpConfirmations() {
+      pvpYouConfirmed = false;
+      pvpOppConfirmed = false;
+      const oppName = document.getElementById('onlineOpponentSelect').value;
+      document.getElementById('pvpYouName').textContent = `${avatarState.species} ${avatarState.name} (Você)`;
+      document.getElementById('pvpYouRank').textContent = getRankInfo().label;
+      document.getElementById('pvpOppName').textContent = `🌐 ${oppName}`;
+      document.getElementById('pvpYouStatus').textContent = 'Pendente';
+      document.getElementById('pvpYouStatus').className = 'status-chip';
+      document.getElementById('pvpOppStatus').textContent = 'Aguardando proposta';
+      document.getElementById('pvpOppStatus').className = 'status-chip';
+      document.getElementById('pvpYouCard').classList.remove('ready');
+      document.getElementById('pvpOppCard').classList.remove('ready');
+      document.getElementById('startPvpMatchBtn').disabled = true;
+    }
+
+    function proposePvpStake() {
+      const base = Number(document.getElementById('baseStakeSelect').value || 0);
+      const totalStake = base * betMultiplier;
+      if (coins < totalStake) return showToast('Saldo ★ insuficiente para essa aposta!');
+      pvpYouConfirmed = true;
+      pvpOppConfirmed = true;
+      document.getElementById('pvpYouStatus').textContent = 'Confirmado ✓';
+      document.getElementById('pvpYouStatus').className = 'status-chip ok';
+      document.getElementById('pvpOppStatus').textContent = `Aceitou ${totalStake} ★ ✓`;
+      document.getElementById('pvpOppStatus').className = 'status-chip ok';
+      document.getElementById('pvpYouCard').classList.add('ready');
+      document.getElementById('pvpOppCard').classList.add('ready');
+      document.getElementById('startPvpMatchBtn').disabled = false;
+      showToast('Adversário online aceitou a proposta!');
+    }
+
+    function resolveMatchDesign(opponentTier) {
+      const myTier = getRankInfo().tier;
+      if (myTier > opponentTier) {
+        return { designKey: equippedBoardId, info: `Você (${getRankInfo().label}) escolheu o tabuleiro ${BOARD_THEMES[equippedBoardId]?.name || 'Clássico'}.` };
+      }
+      if (opponentTier > myTier) {
+        const oppDesign = opponentTier >= 4 ? 'obsidian' : opponentTier >= 2 ? 'emerald' : 'sapphire';
+        return { designKey: oppDesign, info: `Adversário (${opponentTier}ª patente) escolheu o design ${BOARD_THEMES[oppDesign].name}.` };
+      }
+      const flip = Math.random() < 0.5 ? 'Cara' : 'Coroa';
+      const chosenKey = flip === 'Cara' ? equippedBoardId : 'emerald';
+      return { designKey: chosenKey, info: `Empate de patente! Cara ou Coroa: ${flip} → design ${BOARD_THEMES[chosenKey]?.name || 'Clássico'}.` };
+    }
+
+    function startBotMatchWithStake() {
+      const base = Number(document.getElementById('baseStakeSelect').value || 0);
+      const stake = base * betMultiplier;
+      if (coins < stake) return showToast('Moedas ★ insuficientes!');
+      const botVal = document.getElementById('botOpponentSelect').value;
+      const oppTier = botVal === 'Bot_Mestre' ? 3 : botVal === 'Bot_Tatico' ? 2 : 0;
+      launchMatch({ type: 'bot', opponentName: botVal, opponentTier: oppTier, stake, modeLabel: `Robô (${botVal})` });
+    }
+
+    function confirmOnlineMatchAndStart() {
+      if (!pvpYouConfirmed || !pvpOppConfirmed) return;
+      const base = Number(document.getElementById('baseStakeSelect').value || 0);
+      const stake = base * betMultiplier;
+      if (coins < stake) return showToast('Moedas ★ insuficientes!');
+      const oppName = document.getElementById('onlineOpponentSelect').value;
+      const oppTier = ONLINE_PEERS[oppName]?.tier ?? 1;
+      launchMatch({ type: 'online', opponentName: oppName, opponentTier: oppTier, stake, modeLabel: `Online vs ${oppName}` });
+    }
+
+    function startQuickMatch(type = 'bot', quickStake = 0, tableTitle = '') {
+      if (coins < quickStake) {
+        showToast('Saldo ★ baixo para aposta rápida; iniciando com 0 ★.');
+        quickStake = 0;
+      }
+      const oppName = type === 'online' ? 'Bia_Dama' : 'Bot_Tatico';
+      const oppTier = 2;
+      const prefix = tableTitle ? `${tableTitle} • ` : '⚡ ';
+      launchMatch({
+        type,
+        opponentName: oppName,
+        opponentTier: oppTier,
+        stake: quickStake,
+        modeLabel: `${prefix}${type === 'online' ? 'Online' : 'Robô'}`
+      });
+    }
+
+    function launchMatch(cfg) {
+      lastMatchConfig = cfg;
+      activeMatchStake = cfg.stake;
+      activeMatchModeLabel = cfg.modeLabel;
+      matchSettled = false;
+
+      if (activeMatchStake > 0) {
+        coins -= activeMatchStake;
+        updateCurrenciesUI();
+      }
+
+      const designRes = resolveMatchDesign(cfg.opponentTier ?? 1);
+      activeMatchDesignKey = BOARD_THEMES[designRes.designKey] ? designRes.designKey : 'classic';
+      document.getElementById('matchDesignSelect').value = activeMatchDesignKey;
+      document.getElementById('designAuthorityText').textContent = `🎨 ${designRes.info}`;
+
+      document.getElementById('matchModeLabel').textContent = activeMatchModeLabel;
+      document.getElementById('matchStakeLabel').textContent = activeMatchStake > 0 ? `Aposta: ${activeMatchStake} ★ (Pote ${activeMatchStake * 2} ★)` : 'Amistosa (0 ★)';
+      document.getElementById('matchOpponentBadge').textContent = cfg.opponentName;
+      document.getElementById('winnerBanner').classList.remove('active');
+
+      const feed = document.getElementById('matchChatFeed');
+      feed.innerHTML = `<div class="match-msg"><span class="who-opp">Sistema:</span> Partida iniciada contra <strong>${cfg.opponentName}</strong>! Dama voadora + captura em cadeia + lei da maioria ativas.</div>`;
+
+      initBoard();
+      switchView('boardStage');
+      startTurnClock();
+    }
+
+    function changeActiveMatchDesign(key) {
+      if (BOARD_THEMES[key]) {
+        activeMatchDesignKey = key;
+        renderBoard();
+      }
+    }
+
+    function rematchCurrentMode() {
+      launchMatch(lastMatchConfig);
+    }
+
+    function startTurnClock() {
+      stopTurnClock();
+      turnTimerSeconds = 120;
+      updateClockUI();
+      turnTimerInterval = setInterval(() => {
+        turnTimerSeconds -= 1;
+        updateClockUI();
+        if (turnTimerSeconds <= 0) {
+          if (currentTurn === 'white') {
+            settleMatchOutcome(false, 'Tempo de 2:00 esgotado no seu turno!');
+          } else {
+            settleMatchOutcome(true, 'Tempo do adversário esgotado!');
+          }
+        }
+      }, 1000);
+    }
+
+    function stopTurnClock() {
+      if (turnTimerInterval) {
+        clearInterval(turnTimerInterval);
+        turnTimerInterval = null;
+      }
+    }
+
+    function updateClockUI() {
+      const mins = String(Math.floor(turnTimerSeconds / 60)).padStart(2, '0');
+      const secs = String(turnTimerSeconds % 60).padStart(2, '0');
+      const el = document.getElementById('matchClockDisplay');
+      el.textContent = `${mins}:${secs}`;
+      el.classList.toggle('danger', turnTimerSeconds <= 20);
+    }
+
+    /* =========================================================================
+       MOTOR OFICIAL DE DAMAS BRASILEIRAS (8x8)
+       ========================================================================= */
+
+    function cloneBoard(state) {
+      return state.map(row => row.map(cell => (cell ? { color: cell.color, king: cell.king } : null)));
+    }
+
+    function isInside(r, c) {
+      return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+
+    function getSingleStepCaptures(r, c, state) {
+      const piece = state[r][c];
+      if (!piece) return [];
+      const captures = [];
+      const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+      if (!piece.king) {
+        for (const [dr, dc] of dirs) {
+          const mr = r + dr;
+          const mc = c + dc;
+          const lr = r + dr * 2;
+          const lc = c + dc * 2;
+          if (isInside(lr, lc)) {
+            const enemy = state[mr][mc];
+            if (enemy && enemy.color !== piece.color && !state[lr][lc]) {
+              captures.push({
+                from: { r, c },
+                r: lr,
+                c: lc,
+                capture: { r: mr, c: mc }
+              });
+            }
+          }
+        }
+      } else {
+        for (const [dr, dc] of dirs) {
+          let sr = r + dr;
+          let sc = c + dc;
+          let enemyPos = null;
+
+          while (isInside(sr, sc)) {
+            const cell = state[sr][sc];
+            if (!cell) {
+              if (enemyPos) {
+                captures.push({
+                  from: { r, c },
+                  r: sr,
+                  c: sc,
+                  capture: { r: enemyPos.r, c: enemyPos.c }
+                });
+              }
+            } else if (cell.color === piece.color) {
+              break;
+            } else {
+              if (enemyPos) break;
+              enemyPos = { r: sr, c: sc };
+            }
+            sr += dr;
+            sc += dc;
+          }
+        }
+      }
+      return captures;
+    }
+
+    function findCaptureSequences(r, c, state) {
+      const piece = state[r][c];
+      if (!piece) return [];
+      const firstSteps = getSingleStepCaptures(r, c, state);
+      if (firstSteps.length === 0) return [];
+
+      const results = [];
+      for (const step of firstSteps) {
+        const nextState = cloneBoard(state);
+        nextState[r][c] = null;
+        nextState[step.capture.r][step.capture.c] = null;
+        nextState[step.r][step.c] = { color: piece.color, king: piece.king };
+
+        const continuations = findCaptureSequences(step.r, step.c, nextState);
+        if (continuations.length === 0) {
+          results.push([step]);
+        } else {
+          for (const seq of continuations) {
+            results.push([step, ...seq]);
+          }
+        }
+      }
+      return results;
+    }
+
+    function getSimpleMovesForPiece(r, c, state = boardState) {
+      const piece = state[r][c];
+      if (!piece) return [];
+      const moves = [];
+
+      if (!piece.king) {
+        const dirs = piece.color === 'white' ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]];
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (isInside(nr, nc) && !state[nr][nc]) {
+            moves.push({ from: { r, c }, r: nr, c: nc, capture: null });
+          }
+        }
+      } else {
+        const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr;
+          let nc = c + dc;
+          while (isInside(nr, nc) && !state[nr][nc]) {
+            moves.push({ from: { r, c }, r: nr, c: nc, capture: null });
+            nr += dr;
+            nc += dc;
+          }
+        }
+      }
+      return moves;
+    }
+
+    function computeLegalMovesForTurn(color, forcedFrom = null, state = boardState) {
+      const map = new Map();
+      let allSequences = [];
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (forcedFrom && (forcedFrom.r !== r || forcedFrom.c !== c)) continue;
+          const p = state[r][c];
+          if (p && p.color === color) {
+            const seqs = findCaptureSequences(r, c, state);
+            allSequences = allSequences.concat(seqs);
+          }
+        }
+      }
+
+      if (allSequences.length > 0) {
+        const maxLen = Math.max(...allSequences.map(s => s.length));
+        const bestSeqs = allSequences.filter(s => s.length === maxLen);
+
+        for (const seq of bestSeqs) {
+          const firstStep = seq[0];
+          const key = `${firstStep.from.r},${firstStep.from.c}`;
+          if (!map.has(key)) map.set(key, []);
+          const existing = map.get(key);
+          if (!existing.some(m => m.r === firstStep.r && m.c === firstStep.c)) {
+            existing.push(firstStep);
+          }
+        }
+        return { map, mustCapture: true, maxCaptures: maxLen };
+      }
+
+      if (forcedFrom) {
+        return { map, mustCapture: false, maxCaptures: 0 };
+      }
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = state[r][c];
+          if (p && p.color === color) {
+            const simples = getSimpleMovesForPiece(r, c, state);
+            if (simples.length > 0) {
+              map.set(`${r},${c}`, simples);
+            }
+          }
+        }
+      }
+      return { map, mustCapture: false, maxCaptures: 0 };
+    }
+
+    function initBoard() {
+      boardState = Array.from({ length: 8 }, () => Array(8).fill(null));
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 8; c++) {
+          if ((r + c) % 2 === 1) boardState[r][c] = { color: 'black', king: false };
+        }
+      }
+      for (let r = 5; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if ((r + c) % 2 === 1) boardState[r][c] = { color: 'white', king: false };
+        }
+      }
+      currentTurn = 'white';
+      selectedSquare = null;
+      validMovesForSelected = [];
+      mustContinueCaptureFrom = null;
+      refreshLegalMoves();
+      renderBoard();
+    }
+
+    function refreshLegalMoves() {
+      const res = computeLegalMovesForTurn(currentTurn, mustContinueCaptureFrom, boardState);
+      legalMovesMap = res.map;
+
+      if (!matchSettled) {
+        if (currentTurn === 'white') {
+          if (res.mustCapture) {
+            document.getElementById('ruleAlert').textContent = res.maxCaptures > 1
+              ? `⚠️ Captura múltipla obrigatória (${res.maxCaptures} peças)! Coma todas as pedras possíveis.`
+              : '⚠️ Captura obrigatória disponível!';
+          } else {
+            document.getElementById('ruleAlert').textContent = 'Dama percorre todas as casas livres na diagonal • Relógio 02:00';
+          }
+        } else {
+          document.getElementById('ruleAlert').textContent = 'Turno do adversário calculando jogada...';
+        }
+      }
+      return res;
+    }
+
+    function resetBoard() {
+      document.getElementById('winnerBanner').classList.remove('active');
+      matchSettled = false;
+      initBoard();
+      startTurnClock();
+    }
+
+    function renderBoard() {
+      const boardEl = document.getElementById('board');
+      const frameEl = document.getElementById('boardFrame');
+      const bTheme = BOARD_THEMES[activeMatchDesignKey] || BOARD_THEMES[equippedBoardId] || BOARD_THEMES.classic;
+      const pTheme = PIECE_THEMES[equippedPieceId] || PIECE_THEMES.ivory_crimson;
+
+      frameEl.style.background = bTheme.frame;
+      frameEl.style.borderColor = bTheme.border;
+      boardEl.innerHTML = '';
+
+      document.getElementById('turnIndicator').textContent = `Turno: ${currentTurn === 'white' ? 'Brancas (Você)' : 'Pretas (Oponente)'}`;
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = document.createElement('div');
+          const isDark = (r + c) % 2 === 1;
+          sq.className = 'square';
+          sq.style.background = isDark
+            ? `linear-gradient(145deg, ${bTheme.dark} 0%, rgba(0, 0, 0, 0.28) 100%)`
+            : `linear-gradient(145deg, ${bTheme.light} 0%, rgba(255, 255, 255, 0.14) 100%)`;
+          if (isDark) sq.style.backgroundColor = bTheme.dark;
+          else sq.style.backgroundColor = bTheme.light;
+
+          const hasLegalFromHere = currentTurn === 'white' && !matchSettled && legalMovesMap.has(`${r},${c}`);
+          if (hasLegalFromHere && legalMovesMap.get(`${r},${c}`)[0]?.capture) {
+            sq.classList.add('must-capture-piece');
+          }
+
+          const moveMatch = validMovesForSelected.find(m => m.r === r && m.c === c);
+          if (moveMatch) {
+            sq.classList.add(moveMatch.capture ? 'valid-capture' : 'valid-move');
+          }
+
+          sq.onclick = () => handleSquareClick(r, c);
+
+          const piece = boardState[r][c];
+          if (piece) {
+            const pEl = document.createElement('div');
+            const isSelected = selectedSquare && selectedSquare.r === r && selectedSquare.c === c;
+            pEl.className = `piece ${piece.king ? 'king' : ''} ${isSelected ? 'selected' : ''}`;
+
+            const bg = piece.color === 'white' ? pTheme.wBg : pTheme.bBg;
+            const bdr = piece.color === 'white' ? pTheme.wBorder : pTheme.bBorder;
+
+            if (piece.king) {
+              pEl.innerHTML = `<div class="king-base" style="background:${bg}; border:2px solid ${bdr};"></div><div class="king-top" style="background:${bg}; border:2px solid ${bdr};">♛</div>`;
+            } else {
+              pEl.style.background = bg;
+              pEl.style.border = `2px solid ${bdr}`;
+            }
+            sq.appendChild(pEl);
+          }
+
+          boardEl.appendChild(sq);
+        }
+      }
+    }
+
+    function animatePieceSlide(fromR, fromC, toR, toC, piece, doneCb) {
+      const boardEl = document.getElementById('board');
+      const pTheme = PIECE_THEMES[equippedPieceId] || PIECE_THEMES.ivory_crimson;
+      const ghost = document.createElement('div');
+      ghost.className = 'sliding-ghost-piece';
+      ghost.style.background = piece.color === 'white' ? pTheme.wBg : pTheme.bBg;
+      ghost.style.border = `2px solid ${piece.color === 'white' ? pTheme.wBorder : pTheme.bBorder}`;
+      ghost.style.left = `${fromC * 49 + 6.5}px`;
+      ghost.style.top = `${fromR * 49 + 6.5}px`;
+      boardEl.appendChild(ghost);
+
+      requestAnimationFrame(() => {
+        ghost.style.left = `${toC * 49 + 6.5}px`;
+        ghost.style.top = `${toR * 49 + 6.5}px`;
+      });
+
+      setTimeout(() => {
+        ghost.remove();
+        doneCb();
+      }, 220);
+    }
+
+    function handleSquareClick(r, c) {
+      if (matchSettled || currentTurn !== 'white') return;
+
+      const moveTarget = validMovesForSelected.find(m => m.r === r && m.c === c);
+      if (selectedSquare && moveTarget) {
+        executeMove(selectedSquare.r, selectedSquare.c, moveTarget);
+        return;
+      }
+
+      if (mustContinueCaptureFrom && (mustContinueCaptureFrom.r !== r || mustContinueCaptureFrom.c !== c)) {
+        showToast('Continue comendo todas as pedras da sequência com a mesma peça!');
+        return;
+      }
+
+      const cell = boardState[r][c];
+      if (cell && cell.color === 'white') {
+        const key = `${r},${c}`;
+        const legal = legalMovesMap.get(key) || [];
+        if (legal.length === 0) {
+          showToast('Essa peça não pode jogar agora (há captura obrigatória/maioria).');
+          return;
+        }
+        selectedSquare = { r, c };
+        validMovesForSelected = legal;
+        renderBoard();
+      }
+    }
+
+    function executeMove(fr, fc, move) {
+      const piece = boardState[fr][fc];
+      if (!piece) return;
+
+      boardState[fr][fc] = null;
+      selectedSquare = null;
+      validMovesForSelected = [];
+
+      animatePieceSlide(fr, fc, move.r, move.c, piece, () => {
+        if (move.capture) {
+          boardState[move.capture.r][move.capture.c] = null;
+        }
+        boardState[move.r][move.c] = piece;
+
+        if (move.capture) {
+          const furtherCaps = findCaptureSequences(move.r, move.c, boardState);
+          if (furtherCaps.length > 0) {
+            mustContinueCaptureFrom = { r: move.r, c: move.c };
+            const res = refreshLegalMoves();
+            selectedSquare = { r: move.r, c: move.c };
+            validMovesForSelected = res.map.get(`${move.r},${move.c}`) || [];
+            renderBoard();
+
+            if (currentTurn === 'black' && !matchSettled) {
+              setTimeout(() => {
+                const nextStep = validMovesForSelected[0];
+                if (nextStep) executeMove(move.r, move.c, nextStep);
+              }, 360);
+            }
+            return;
+          }
+        }
+
+        if (!piece.king && ((piece.color === 'white' && move.r === 0) || (piece.color === 'black' && move.r === 7))) {
+          piece.king = true;
+          if (piece.color === 'white') {
+            kingsMadeCount += 1;
+            addXp(20);
+            showToast('♛ Dama coroada! Agora ela percorre toda a diagonal.');
+          }
+        }
+
+        mustContinueCaptureFrom = null;
+        if (checkGameOver()) return;
+
+        currentTurn = currentTurn === 'white' ? 'black' : 'white';
+        const nextTurnState = refreshLegalMoves();
+
+        if (nextTurnState.map.size === 0) {
+          settleMatchOutcome(
+            currentTurn === 'black',
+            currentTurn === 'black'
+              ? 'Adversário bloqueado sem movimentos válidos!'
+              : 'Você ficou sem movimentos válidos!'
+          );
+          return;
+        }
+
+        turnTimerSeconds = 120;
+        updateClockUI();
+        renderBoard();
+
+        if (currentTurn === 'black' && !matchSettled) {
+          setTimeout(runBotTurn, 420);
+        }
+      });
+    }
+
+    function runBotTurn() {
+      if (matchSettled || currentTurn !== 'black') return;
+      const res = refreshLegalMoves();
+      const allOptions = [];
+      res.map.forEach(moves => moves.forEach(m => allOptions.push(m)));
+
+      if (allOptions.length === 0) {
+        settleMatchOutcome(true, 'Oponente sem jogadas disponíveis!');
+        return;
+      }
+
+      let chosen = allOptions[Math.floor(Math.random() * allOptions.length)];
+      if (!res.mustCapture) {
+        const promo = allOptions.find(m => m.r === 7);
+        if (promo) chosen = promo;
+      }
+
+      executeMove(chosen.from.r, chosen.from.c, chosen);
+    }
+
+    function checkGameOver() {
+      let wCount = 0;
+      let bCount = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (boardState[r][c]?.color === 'white') wCount += 1;
+          if (boardState[r][c]?.color === 'black') bCount += 1;
+        }
+      }
+      if (bCount === 0) {
+        settleMatchOutcome(true, 'Você capturou todas as peças pretas!');
+        return true;
+      }
+      if (wCount === 0) {
+        settleMatchOutcome(false, 'Todas as suas peças brancas foram capturadas.');
+        return true;
+      }
+      return false;
+    }
+
+    function settleMatchOutcome(isWin, reason) {
+      if (matchSettled) return;
+      matchSettled = true;
+      stopTurnClock();
+
+      const banner = document.getElementById('winnerBanner');
+      const titleEl = document.getElementById('winnerBannerTitle');
+      const subEl = document.getElementById('winnerBannerSub');
+
+      if (isWin) {
+        winsCount += 1;
+        const payout = activeMatchStake > 0 ? activeMatchStake * 2 : 120;
+        coins += payout;
+        addXp(35);
+        titleEl.textContent = `🏆 Vitória! +${payout} ★`;
+        subEl.textContent = `${reason} • Patente: ${getRankInfo().label}`;
+      } else {
+        lossesCount += 1;
+        addXp(10);
+        titleEl.textContent = 'Derrota na Mesa';
+        subEl.textContent = `${reason} • ${activeMatchStake > 0 ? `Perda de ${activeMatchStake} ★` : '+10 XP de participação'}`;
+      }
+
+      updateCurrenciesUI();
+      updateProgressionUI();
+      banner.classList.add('active');
+    }
+
+    function concedeCurrentMatch() {
+      if (matchSettled) return;
+      settleMatchOutcome(false, 'Partida encerrada antecipadamente.');
+    }
+
+    function sendMatchChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('matchChatInput');
+      const txt = (input.value || '').trim();
+      if (!txt) return;
+      const feed = document.getElementById('matchChatFeed');
+      feed.innerHTML += `<div class="match-msg"><span class="who-me">${avatarState.name}:</span> ${txt}</div>`;
+      feed.innerHTML += `<div class="match-msg"><span class="who-opp">${lastMatchConfig.opponentName}:</span> Boa jogada!</div>`;
+      feed.scrollTop = feed.scrollHeight;
+      input.value = '';
+    }
+
+    /* =========================================================================
+       3 PRAÇAS DINÂMICAS COM 8 MESAS CADA + BONECOS HUMANOIDES ANIMAIS
+       ========================================================================= */
+
+    const PLAZA_TABLES = [
+      { id: 1, zone: 'central', x: 250, y: 205, label: 'Mesa 01', stake: 0 },
+      { id: 2, zone: 'central', x: 430, y: 185, label: 'Mesa 02', stake: 100 },
+      { id: 3, zone: 'central', x: 730, y: 185, label: 'Mesa 03', stake: 100 },
+      { id: 4, zone: 'central', x: 910, y: 205, label: 'Mesa 04', stake: 250 },
+      { id: 5, zone: 'central', x: 240, y: 375, label: 'Mesa 05', stake: 0 },
+      { id: 6, zone: 'central', x: 430, y: 405, label: 'Mesa 06', stake: 200 },
+      { id: 7, zone: 'central', x: 730, y: 405, label: 'Mesa 07', stake: 200 },
+      { id: 8, zone: 'central', x: 920, y: 375, label: 'Mesa 08', stake: 500 },
+
+      { id: 9, zone: 'trees', x: 245, y: 200, label: 'Mesa 09', stake: 0 },
+      { id: 10, zone: 'trees', x: 440, y: 195, label: 'Mesa 10', stake: 100 },
+      { id: 11, zone: 'trees', x: 720, y: 195, label: 'Mesa 11', stake: 100 },
+      { id: 12, zone: 'trees', x: 915, y: 200, label: 'Mesa 12', stake: 250 },
+      { id: 13, zone: 'trees', x: 245, y: 380, label: 'Mesa 13', stake: 150 },
+      { id: 14, zone: 'trees', x: 440, y: 395, label: 'Mesa 14', stake: 150 },
+      { id: 15, zone: 'trees', x: 720, y: 395, label: 'Mesa 15', stake: 300 },
+      { id: 16, zone: 'trees', x: 915, y: 380, label: 'Mesa 16', stake: 300 },
+
+      { id: 17, zone: 'icecream', x: 245, y: 215, label: 'Mesa 17', stake: 0 },
+      { id: 18, zone: 'icecream', x: 435, y: 215, label: 'Mesa 18', stake: 100 },
+      { id: 19, zone: 'icecream', x: 725, y: 215, label: 'Mesa 19', stake: 100 },
+      { id: 20, zone: 'icecream', x: 915, y: 215, label: 'Mesa 20', stake: 200 },
+      { id: 21, zone: 'icecream', x: 245, y: 390, label: 'Mesa 21', stake: 0 },
+      { id: 22, zone: 'icecream', x: 435, y: 395, label: 'Mesa 22', stake: 250 },
+      { id: 23, zone: 'icecream', x: 725, y: 395, label: 'Mesa 23', stake: 250 },
+      { id: 24, zone: 'icecream', x: 915, y: 390, label: 'Mesa 24', stake: 400 }
+    ];
+
+    const PLAZA_NPCS = [
+      { name: 'Bia_Dama', zone: 'central', x: 580, y: 205, baseX: 580, baseY: 205, phase: 0.4, emoji: '🦉', coat: '#7c3aed', skinTone: '#f1c27d', rank: '🥈 Prata', aura: '#c084fc', speech: 'Vem /trade ou Mesa 02!' },
+      { name: 'Novato_Lucas', zone: 'central', x: 515, y: 365, baseX: 515, baseY: 365, phase: 1.9, emoji: '🐺', coat: '#2563eb', skinTone: '#e0ac69', rank: '🌱 Recruta', aura: '#38bdf8', speech: 'Bora jogar na Mesa 06?' },
+      { name: 'Raposa_Pro', zone: 'trees', x: 580, y: 295, baseX: 580, baseY: 295, phase: 1.1, emoji: '🦊', coat: '#dc2626', skinTone: '#ffdbac', rank: '💎 Mestre', aura: '#f5c85c', speech: 'Dama voadora aqui é lei!' },
+      { name: 'Lobo_Cinza', zone: 'icecream', x: 580, y: 310, baseX: 580, baseY: 310, phase: 2.7, emoji: '🐻', coat: '#15803d', skinTone: '#c68642', rank: '🥉 Bronze', aura: '#4ade80', speech: 'Sorvete + Damas na Mesa 18!' }
+    ];
+
+    function switchPlazaZone(zoneKey) {
+      if (!ZONE_META[zoneKey]) return;
+      currentPlazaZone = zoneKey;
+      document.getElementById('zoneBtnCentral').classList.toggle('active-zone', zoneKey === 'central');
+      document.getElementById('zoneBtnTrees').classList.toggle('active-zone', zoneKey === 'trees');
+      document.getElementById('zoneBtnIceCream').classList.toggle('active-zone', zoneKey === 'icecream');
+      document.getElementById('plazaZoneHeaderLabel').textContent = ZONE_META[zoneKey].label;
+      saveDamasProgress();
+      updateProximityButtons();
+    }
+
+    function stepAvatar(dx, dy) {
+      playerChar.targetX = Math.max(130, Math.min(1040, playerChar.x + dx));
+      playerChar.targetY = Math.max(135, Math.min(475, playerChar.y + dy));
+      playerChar.x = playerChar.targetX;
+      playerChar.y = playerChar.targetY;
+      playerChar.walkPhase += 0.9;
+      updateProximityButtons();
+    }
+
+    function triggerEmote(em) {
+      playerChar.emote = em;
+      playerChar.emoteTimer = 140;
+    }
+
+    function updateProximityButtons() {
+      nearbyOnlinePlayer = null;
+      for (const npc of PLAZA_NPCS) {
+        if (npc.zone === currentPlazaZone && Math.hypot(playerChar.x - npc.x, playerChar.y - npc.y) < 95) {
+          nearbyOnlinePlayer = npc;
+          break;
+        }
+      }
+      const tradeBtn = document.getElementById('tradeNearbyBtn');
+      tradeBtn.classList.toggle('visible', Boolean(nearbyOnlinePlayer));
+      if (nearbyOnlinePlayer) tradeBtn.textContent = `🤝 /trade ${nearbyOnlinePlayer.name}`;
+
+      nearbyTableObj = null;
+      for (const tbl of PLAZA_TABLES) {
+        if (tbl.zone === currentPlazaZone && Math.hypot(playerChar.x - tbl.x, playerChar.y - tbl.y) < 75) {
+          nearbyTableObj = tbl;
+          break;
+        }
+      }
+      const joinBtn = document.getElementById('joinTableBtn');
+      joinBtn.classList.toggle('visible', Boolean(nearbyTableObj));
+      if (nearbyTableObj) {
+        joinBtn.textContent = `🪑 Sentar na ${nearbyTableObj.label} (${nearbyTableObj.stake} ★)`;
+      }
+    }
+
+    function interactPlaza() {
+      if (nearbyTableObj) {
+        startQuickMatch('bot', nearbyTableObj.stake, nearbyTableObj.label);
+      } else if (nearbyOnlinePlayer) {
+        openTradeScreenWith(nearbyOnlinePlayer.name);
+      } else {
+        startQuickMatch('bot', getSelectedQuickStake());
+      }
+    }
+
+    function startPlazaLoop() {
+      if (plazaAnimFrame) return;
+      const tick = () => {
+        if (!document.getElementById('plazaView').classList.contains('active')) {
+          plazaAnimFrame = null;
+          return;
+        }
+        const t = Date.now() * 0.0014;
+        PLAZA_NPCS.forEach(npc => {
+          const prevX = npc.x;
+          const prevY = npc.y;
+          npc.x = npc.baseX + Math.cos(t + npc.phase) * 14;
+          npc.y = npc.baseY + Math.sin(t * 1.2 + npc.phase) * 9;
+          if (Math.hypot(npc.x - prevX, npc.y - prevY) > 0.05) {
+            npc.walkPhase = (npc.walkPhase || 0) + 0.22;
+          }
+        });
+
+        const dx = playerChar.targetX - playerChar.x;
+        const dy = playerChar.targetY - playerChar.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 2) {
+          playerChar.x += (dx / dist) * Math.min(4.2, dist);
+          playerChar.y += (dy / dist) * Math.min(4.2, dist);
+          playerChar.walkPhase += 0.25;
+          updateProximityButtons();
+        }
+        drawPlaza();
+        plazaAnimFrame = requestAnimationFrame(tick);
+      };
+      plazaAnimFrame = requestAnimationFrame(tick);
+    }
+
+    function stopPlazaLoop() {
+      if (plazaAnimFrame) {
+        cancelAnimationFrame(plazaAnimFrame);
+        plazaAnimFrame = null;
+      }
+    }
+
+    function drawAnimalHeadTraits(ctx, emoji, x, headY, bob) {
+      ctx.save();
+      if (emoji === '🦊') {
+        // Orelhas pontudas de raposa
+        ctx.fillStyle = '#ea580c';
+        ctx.beginPath();
+        ctx.moveTo(x - 12, headY - 4);
+        ctx.lineTo(x - 15, headY - 19);
+        ctx.lineTo(x - 3, headY - 11);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(x + 12, headY - 4);
+        ctx.lineTo(x + 15, headY - 19);
+        ctx.lineTo(x + 3, headY - 11);
+        ctx.closePath();
+        ctx.fill();
+      } else if (emoji === '🐻') {
+        // Orelhas arredondadas de urso
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.arc(x - 11, headY - 11, 5.5, 0, Math.PI * 2);
+        ctx.arc(x + 11, headY - 11, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (emoji === '🦉') {
+        // Penachos de coruja
+        ctx.fillStyle = '#9333ea';
+        ctx.beginPath();
+        ctx.moveTo(x - 10, headY - 9);
+        ctx.lineTo(x - 14, headY - 18);
+        ctx.lineTo(x - 4, headY - 12);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x + 10, headY - 9);
+        ctx.lineTo(x + 14, headY - 18);
+        ctx.lineTo(x + 4, headY - 12);
+        ctx.fill();
+      } else if (emoji === '🐺') {
+        // Orelhas eretas de lobo
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.moveTo(x - 11, headY - 5);
+        ctx.lineTo(x - 13, headY - 19);
+        ctx.lineTo(x - 3, headY - 11);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x + 11, headY - 5);
+        ctx.lineTo(x + 13, headY - 19);
+        ctx.lineTo(x + 3, headY - 11);
+        ctx.fill();
+      } else if (emoji === '🐱') {
+        // Orelhas triangulares de gato
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(x - 12, headY - 5);
+        ctx.lineTo(x - 14, headY - 18);
+        ctx.lineTo(x - 3, headY - 11);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x + 12, headY - 5);
+        ctx.lineTo(x + 14, headY - 18);
+        ctx.lineTo(x + 3, headY - 11);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawRpgAvatar(ctx, x, y, opts) {
+      const {
+        name, emoji, coat, skinTone = '#f1c27d',
+        rankText, auraColor, speechText, emoteText, walkPhase = 0, isSelf = false
+      } = opts;
+
+      const moving = Math.abs(Math.sin(walkPhase)) > 0.08;
+      const bob = moving ? Math.abs(Math.sin(walkPhase)) * -2.6 : Math.sin(Date.now() * 0.003) * 0.9;
+      const swing = moving ? Math.sin(walkPhase) * 5.2 : 0;
+
+      ctx.save();
+
+      // Aura de chão
+      const pulse = 1 + Math.sin(Date.now() * 0.005) * 0.08;
+      ctx.strokeStyle = auraColor || (isSelf ? '#ffd466' : '#38bdf8');
+      ctx.lineWidth = isSelf ? 2.6 : 1.9;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 23, 24 * pulse, 9.5 * pulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Sombra realista no piso
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 23, 17, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pernas humanoides articuladas + calçado
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 5.5;
+      ctx.lineCap = 'round';
+
+      // Perna esquerda
+      ctx.beginPath();
+      ctx.moveTo(x - 4.5, y + 8 + bob);
+      ctx.lineTo(x - 5.5 - swing * 0.55, y + 16 + bob * 0.5);
+      ctx.lineTo(x - 6 - swing, y + 22);
+      ctx.stroke();
+
+      // Perna direita
+      ctx.beginPath();
+      ctx.moveTo(x + 4.5, y + 8 + bob);
+      ctx.lineTo(x + 5.5 + swing * 0.55, y + 16 + bob * 0.5);
+      ctx.lineTo(x + 6 + swing, y + 22);
+      ctx.stroke();
+
+      // Sapatos / Botas
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(x - 10 - swing, y + 19.5, 8, 4.2, 2);
+      ctx.roundRect(x + 2 + swing, y + 19.5, 8, 4.2, 2);
+      ctx.fill();
+
+      // Braços humanoides com manga e mãos
+      ctx.strokeStyle = coat || '#2563eb';
+      ctx.lineWidth = 4.6;
+      ctx.beginPath();
+      ctx.moveTo(x - 10.5, y - 4 + bob);
+      ctx.lineTo(x - 13.5, y + 4 + bob + swing * 0.45);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x + 10.5, y - 4 + bob);
+      ctx.lineTo(x + 13.5, y + 4 + bob - swing * 0.45);
+      ctx.stroke();
+
+      // Mãos
+      ctx.fillStyle = skinTone;
+      ctx.beginPath();
+      ctx.arc(x - 13.5, y + 6.5 + bob + swing * 0.45, 2.8, 0, Math.PI * 2);
+      ctx.arc(x + 13.5, y + 6.5 + bob - swing * 0.45, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tronco humanoide (ombros largos + cintura afilada)
+      ctx.fillStyle = coat || '#2563eb';
+      ctx.beginPath();
+      ctx.moveTo(x - 11.5, y - 6 + bob);
+      ctx.lineTo(x + 11.5, y - 6 + bob);
+      ctx.lineTo(x + 8.5, y + 9 + bob);
+      ctx.lineTo(x - 8.5, y + 9 + bob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // Detalhe de gola / faixa no tronco
+      ctx.fillStyle = '#f5c85c';
+      ctx.fillRect(x - 8, y + 6 + bob, 16, 2.2);
+
+      // Pescoço humanoide
+      ctx.fillStyle = skinTone;
+      ctx.fillRect(x - 3.5, y - 10 + bob, 7, 5);
+
+      const headY = y - 19 + bob;
+      drawAnimalHeadTraits(ctx, emoji, x, headY, bob);
+
+      // Cabeça humanoide com rosto animal
+      ctx.fillStyle = skinTone;
+      ctx.beginPath();
+      ctx.ellipse(x, headY, 10.5, 11.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = isSelf ? '#ffd466' : '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.font = '15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(emoji, x, headY + 0.5);
+
+      // Placa de nome + patente
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = 'bold 10.5px sans-serif';
+      const label = rankText ? `${name} [${rankText}]` : name;
+      const textW = ctx.measureText(label).width + 12;
+      ctx.fillStyle = 'rgba(10, 16, 28, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(x - textW / 2, y - 49 + bob, textW, 15, 5);
+      ctx.fill();
+
+      ctx.fillStyle = isSelf ? '#86efac' : '#f8fafc';
+      ctx.fillText(label, x, y - 38 + bob);
+
+      // Balão de fala / emote
+      const bubble = emoteText || speechText;
+      if (bubble) {
+        ctx.font = emoteText ? '18px sans-serif' : 'bold 10px sans-serif';
+        const bw = emoteText ? 34 : ctx.measureText(bubble).width + 14;
+        const bh = emoteText ? 26 : 18;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(x - bw / 2, y - 72 + bob, bw, bh, 7);
+        ctx.fill();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(bubble, x, y - (emoteText ? 53 : 59) + bob);
+      }
+      ctx.restore();
+    }
+
+    function drawParkLamp(ctx, lx, ly, time) {
+      ctx.save();
+      const glow = 0.22 + Math.sin(time * 2.4 + lx) * 0.05;
+      const grad = ctx.createRadialGradient(lx, ly - 32, 2, lx, ly - 32, 34);
+      grad.addColorStop(0, `rgba(254, 240, 138, ${glow + 0.25})`);
+      grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(lx, ly - 32, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx, ly - 30);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(lx, ly - 32, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawParkBench(ctx, bx, by) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(bx, by + 9, 24, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(bx - 20, by - 4, 40, 5);
+      ctx.fillRect(bx - 20, by + 2, 40, 5);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(bx - 16, by + 6, 4, 4);
+      ctx.fillRect(bx + 12, by + 6, 4, 4);
+      ctx.restore();
+    }
+
+    function drawIsometricTable(ctx, tbl, isNear) {
+      const { x, y, label, stake } = tbl;
+      ctx.save();
+
+      ctx.fillStyle = '#7c2d12';
+      ctx.beginPath();
+      ctx.roundRect(x - 42, y - 7, 13, 16, 4);
+      ctx.roundRect(x + 29, y - 7, 13, 16, 4);
+      ctx.fill();
+      ctx.strokeStyle = '#fdba74';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 18, 28, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(x - 5, y + 4, 10, 14);
+
+      ctx.fillStyle = isNear ? '#fef08a' : '#78350f';
+      ctx.beginPath();
+      ctx.roundRect(x - 25, y - 16, 50, 32, 6);
+      ctx.fill();
+      ctx.strokeStyle = isNear ? '#4ade80' : '#f5c85c';
+      ctx.lineWidth = isNear ? 2.5 : 1.6;
+      ctx.stroke();
+
+      const cellW = 9;
+      const cellH = 5.5;
+      const startX = x - 18;
+      const startY = y - 11;
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? '#f0d9b5' : '#8b5a2b';
+          ctx.fillRect(startX + c * cellW, startY + r * cellH, cellW, cellH);
+        }
+      }
+
+      ctx.font = 'bold 10px sans-serif';
+      const tag = `${label} • ${stake > 0 ? stake + '★' : 'Livre'}`;
+      const tw = ctx.measureText(tag).width + 10;
+      ctx.fillStyle = isNear ? 'rgba(20, 83, 45, 0.94)' : 'rgba(15, 23, 42, 0.86)';
+      ctx.beginPath();
+      ctx.roundRect(x - tw / 2, y + 21, tw, 14, 5);
+      ctx.fill();
+
+      ctx.fillStyle = isNear ? '#86efac' : '#fef08a';
+      ctx.textAlign = 'center';
+      ctx.fillText(tag, x, y + 31);
+
+      ctx.restore();
+    }
+
+    function drawPlaza() {
+      const canvas = document.getElementById('plazaCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const nowSec = Date.now() * 0.001;
+
+      // Gramado e chão dinâmico da praça de verdade
+      const groundGrad = ctx.createLinearGradient(0, 120, 0, h);
+      if (currentPlazaZone === 'trees') {
+        groundGrad.addColorStop(0, '#14432e');
+        groundGrad.addColorStop(1, '#0c291c');
+      } else if (currentPlazaZone === 'icecream') {
+        groundGrad.addColorStop(0, '#2a2444');
+        groundGrad.addColorStop(1, '#19142b');
+      } else {
+        groundGrad.addColorStop(0, '#194933');
+        groundGrad.addColorStop(1, '#102e20');
+      }
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Muro arquitetônico superior
+      ctx.fillStyle = currentPlazaZone === 'trees' ? '#173829' : currentPlazaZone === 'icecream' ? '#361c4a' : '#182b47';
+      ctx.fillRect(95, 65, w - 190, 56);
+      ctx.strokeStyle = '#3b5782';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(95, 65, w - 190, 56);
+
+      // Alamedas pavimentadas em cruz conectando as mesas
+      ctx.fillStyle = currentPlazaZone === 'icecream' ? 'rgba(244, 214, 232, 0.16)' : 'rgba(226, 212, 184, 0.2)';
+      ctx.fillRect(105, 272, w - 210, 44);
+      ctx.fillRect(554, 125, 52, h - 180);
+
+      // Canteiros de flores animadas
+      const flowerColors = ['#f43f5e', '#facc15', '#38bdf8', '#fb923c'];
+      [[175, 145], [985, 145], [175, 455], [985, 455]].forEach(([fx, fy], idx) => {
+        ctx.fillStyle = '#3f2e21';
+        ctx.beginPath();
+        ctx.roundRect(fx - 26, fy - 12, 52, 24, 8);
+        ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, 22, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (let k = -1; k <= 1; k++) {
+          const sway = Math.sin(nowSec * 3 + idx + k) * 1.6;
+          ctx.fillStyle = flowerColors[(idx + k + 4) % flowerColors.length];
+          ctx.beginPath();
+          ctx.arc(fx + k * 11 + sway, fy, 3.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+
+      // Bancos da praça e postes iluminados
+      drawParkBench(ctx, 340, 294);
+      drawParkBench(ctx, 820, 294);
+      drawParkLamp(ctx, 130, 165, nowSec);
+      drawParkLamp(ctx, 1030, 165, nowSec);
+      drawParkLamp(ctx, 130, 445, nowSec);
+      drawParkLamp(ctx, 1030, 445, nowSec);
+
+      if (currentPlazaZone === 'central') {
+        // Fonte / Chafariz central animado
+        ctx.fillStyle = '#0369a1';
+        ctx.beginPath();
+        ctx.ellipse(580, 295, 64, 30, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Jatos d'água animados
+        for (let j = -2; j <= 2; j++) {
+          const jetH = 10 + Math.abs(Math.sin(nowSec * 4.5 + j)) * 12;
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(580 + j * 9, 292);
+          ctx.quadraticCurveTo(580 + j * 14, 292 - jetH, 580 + j * 18, 296);
+          ctx.stroke();
+        }
+      } else if (currentPlazaZone === 'trees') {
+        [[145, 150], [1015, 150], [145, 430], [1015, 430]].forEach(([tx, ty], idx) => {
+          const breeze = Math.sin(nowSec * 1.9 + idx) * 3.5;
+          ctx.fillStyle = '#451a03';
+          ctx.fillRect(tx - 6, ty, 12, 26);
+          ctx.fillStyle = '#15803d';
+          ctx.beginPath();
+          ctx.arc(tx + breeze, ty - 8, 28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.arc(tx - 8 + breeze * 1.2, ty - 14, 18, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (currentPlazaZone === 'icecream') {
+        ctx.fillStyle = '#fdf2f8';
+        ctx.fillRect(500, 74, 160, 46);
+        for (let i = 0; i < 8; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#ec4899' : '#ffffff';
+          ctx.fillRect(500 + i * 20, 74, 20, 16);
+        }
+        const bounce = Math.sin(nowSec * 3.2) * 2;
+        ctx.fillStyle = '#831843';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🍦 SORVETERIA DAMAS CLUB', 580, 108 + bounce * 0.4);
+      }
+
+      // Todas as 8 mesas da praça atual
+      PLAZA_TABLES.filter(t => t.zone === currentPlazaZone).forEach(tbl => {
+        const isNear = nearbyTableObj && nearbyTableObj.id === tbl.id;
+        drawIsometricTable(ctx, tbl, isNear);
+      });
+
+      // Personagens humanoides com traços animais ordenados por Y
+      const actors = [];
+      PLAZA_NPCS.filter(n => n.zone === currentPlazaZone).forEach(npc => {
+        actors.push({
+          y: npc.y,
+          draw: () => drawRpgAvatar(ctx, npc.x, npc.y, {
+            name: npc.name,
+            emoji: npc.emoji,
+            coat: npc.coat,
+            skinTone: npc.skinTone,
+            rankText: npc.rank,
+            auraColor: npc.aura,
+            speechText: npc.speech,
+            walkPhase: npc.walkPhase || 0,
+            isSelf: false
+          })
+        });
+      });
+
+      actors.push({
+        y: playerChar.y,
+        draw: () => drawRpgAvatar(ctx, playerChar.x, playerChar.y, {
+          name: avatarState.name,
+          emoji: playerChar.emoji,
+          coat: playerChar.coat,
+          skinTone: '#f1c27d',
+          rankText: getRankInfo().label.split(' ')[0],
+          auraColor: '#ffd466',
+          emoteText: playerChar.emoteTimer > 0 ? playerChar.emote : '',
+          walkPhase: playerChar.walkPhase,
+          isSelf: true
+        })
+      });
+
+      if (playerChar.emoteTimer > 0) playerChar.emoteTimer -= 1;
+
+      actors.sort((a, b) => a.y - b.y).forEach(a => a.draw());
+    }
+
+    document.getElementById('plazaCanvas').addEventListener('click', (e) => {
+      const canvas = e.currentTarget;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const cx = (e.clientX - rect.left) * scaleX;
+      const cy = (e.clientY - rect.top) * scaleY;
+
+      playerChar.targetX = Math.max(130, Math.min(1040, cx));
+      playerChar.targetY = Math.max(135, Math.min(475, cy));
+
+      const clickedTable = PLAZA_TABLES.find(
+        t => t.zone === currentPlazaZone && Math.hypot(cx - t.x, cy - t.y) < 42
+      );
+      if (clickedTable) {
+        playerChar.targetX = clickedTable.x;
+        playerChar.targetY = clickedTable.y + 34;
+        showToast(`Indo até ${clickedTable.label}... clique em "Sentar na Mesa" ou aguarde.`);
+      }
+    });
+
+    function toggleMinimizeChat() {
+      const box = document.getElementById('chatBox');
+      const btn = document.getElementById('minChatBtn');
+      const mini = box.classList.toggle('minimized');
+      btn.textContent = mini ? '+' : '—';
+    }
+
+    function updateChannelLabel() {
+      const ch = document.getElementById('chatChannel').value;
+      document.getElementById('activeChannelLabel').textContent = `[${ch}]`;
+    }
+
+    function appendChatLine(sender, text, channel = 'GERAL', kind = 'club') {
+      const box = document.getElementById('chatMessages');
+      const cls = kind === 'self' ? 'sender-self' : kind === 'sys' ? 'sender-sys' : 'sender-club';
+      const line = document.createElement('div');
+      line.className = 'chat-line';
+      line.innerHTML = `<span class="${cls}">[${channel}] ${sender}:</span> <span class="msg-text">${text}</span>`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const raw = (input.value || '').trim();
+      if (!raw) return;
+      const channel = document.getElementById('chatChannel').value;
+
+      if (raw.toLowerCase().startsWith('/trade')) {
+        const arg = raw.split(/\s+/)[1];
+        const target = ONLINE_PEERS[arg] ? arg : (nearbyOnlinePlayer ? nearbyOnlinePlayer.name : 'Bia_Dama');
+        openTradeScreenWith(target);
+        input.value = '';
+        return;
+      }
+
+      appendChatLine(avatarState.name, raw, channel, 'self');
+      broadcastRealtime({ type: 'plaza_chat', sender: avatarState.name, text: raw, channel });
+      input.value = '';
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (!document.getElementById('plazaView').classList.contains('active')) return;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); stepAvatar(0, -22); }
+      else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); stepAvatar(0, 22); }
+      else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); stepAvatar(-22, 0); }
+      else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); stepAvatar(22, 0); }
+    });
+
+    loadDamasProgress();
+    selectEntryMode(avatarState.accountType || 'new');
+    updateCurrenciesUI();
+    updateProgressionUI();
+    renderShop();
+    renderChest();
+    renderTournaments();
+    updateStakeSummary();
+    appendChatLine('Salão', 'Bem-vindo! Escolha criar conta, Google ou visitante e explore a praça dinâmica com 8 mesas.', 'GERAL', 'sys');
+    drawPlaza();
+  </script>
+</body>
+</html>
