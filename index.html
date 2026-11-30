@@ -4456,5 +4456,385 @@
     appendChatLine('Salão', 'Bem-vindo! Escolha criar conta, Google ou visitante e explore a praça dinâmica com 8 mesas.', 'GERAL', 'sys');
     drawPlaza();
   </script>
+  <!-- =========================================================================
+     MÓDULO MULTIPLAYER FIREBASE (NÃO ALTERA O VISUAL NEM AS REGRAS EXISTENTES)
+     ========================================================================= -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+(function initDamasFirebaseMultiplayer() {
+  const firebaseConfig = {
+    apiKey: "AIzaSyAMZya_8PQaMMcBCgcPJaRB8tG0O1RdJnU",
+    authDomain: "damas-club.firebaseapp.com",
+    databaseURL: "https://damas-club-default-rtdb.firebaseio.com",
+    projectId: "damas-club",
+    storageBucket: "damas-club.firebasestorage.app",
+    messagingSenderId: "648659671244",
+    appId: "1:648659671244:web:69850a432ba3a3be9e0a69",
+    measurementId: "G-6L1ZJKVC15"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  // Identificador único desta aba/celular
+  let mpUid = sessionStorage.getItem('damas_mp_uid');
+  if (!mpUid) {
+    mpUid = 'u_' + Math.random().toString(36).substring(2, 10);
+    sessionStorage.setItem('damas_mp_uid', mpUid);
+  }
+
+  let mpRoomId = null;
+  let mpMyColor = null; // 'white' ou 'black'
+  let mpRoomRef = null;
+  let mpRoomListener = null;
+  let lastAppliedMoveTs = 0;
+  let onlinePlazaPlayers = {};
+
+  // 1. PRESENÇA AO VIVO NA PRAÇA + CHAT GLOBAL ONLINE
+  const presenceRef = db.ref('plaza_online/' + mpUid);
+  presenceRef.onDisconnect().remove();
+
+  setInterval(() => {
+    if (typeof avatarState === 'undefined' || typeof playerChar === 'undefined') return;
+    presenceRef.set({
+      uid: mpUid,
+      name: avatarState.name,
+      species: avatarState.species,
+      coat: avatarState.coat,
+      zone: currentPlazaZone,
+      x: Math.round(playerChar.x),
+      y: Math.round(playerChar.y),
+      rank: typeof getRankInfo === 'function' ? getRankInfo().label.split(' ')[0] : '🌱',
+      updatedAt: Date.now()
+    });
+  }, 900);
+
+  db.ref('plaza_online').on('value', (snap) => {
+    const all = snap.val() || {};
+    const now = Date.now();
+    onlinePlazaPlayers = {};
+    Object.keys(all).forEach((k) => {
+      if (k !== mpUid && all[k] && now - (all[k].updatedAt || 0) < 12000) {
+        onlinePlazaPlayers[k] = all[k];
+      }
+    });
+    updateMultiplayerHudBar();
+  });
+
+  // Desenha jogadores reais conectados na mesma praça sem mexer na drawPlaza original
+  if (typeof drawPlaza === 'function' && typeof drawRpgAvatar === 'function') {
+    const _origDrawPlaza = drawPlaza;
+    drawPlaza = function () {
+      _origDrawPlaza();
+      const canvas = document.getElementById('plazaCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      Object.values(onlinePlazaPlayers).forEach((p) => {
+        if (p.zone === currentPlazaZone) {
+          drawRpgAvatar(ctx, p.x, p.y, {
+            name: p.name + ' (Online)',
+            emoji: p.species || '🦊',
+            coat: p.coat || '#0284c7',
+            skinTone: '#f1c27d',
+            rankText: p.rank || '🌐',
+            auraColor: '#38bdf8',
+            speechText: 'Online na praça!',
+            walkPhase: Date.now() * 0.004,
+            isSelf: false
+          });
+        }
+      });
+    };
+  }
+
+  // Sincroniza mensagens do chat da praça no Firebase
+  const plazaChatRef = db.ref('plaza_chat');
+  const sessionStartTs = Date.now();
+  plazaChatRef.limitToLast(15).on('child_added', (snap) => {
+    const m = snap.val();
+    if (!m || m.uid === mpUid || (m.ts || 0) < sessionStartTs) return;
+    if (typeof appendChatLine === 'function') {
+      appendChatLine(m.sender, m.text, m.channel || 'GERAL', 'club');
+    }
+  });
+
+  if (typeof broadcastRealtime === 'function') {
+    const _origBroadcast = broadcastRealtime;
+    broadcastRealtime = function (payload) {
+      _origBroadcast(payload);
+      if (payload && payload.type === 'plaza_chat') {
+        plazaChatRef.push({
+          uid: mpUid,
+          sender: payload.sender,
+          text: payload.text,
+          channel: payload.channel || 'GERAL',
+          ts: Date.now()
+        });
+      }
+    };
+  }
+
+  // 2. ENTRAR / CRIAR SALA MULTIPLAYER DE DAMAS
+  function joinMultiplayerRoom(roomId, stake = 0) {
+    if (mpRoomRef && mpRoomListener) {
+      mpRoomRef.off('value', mpRoomListener);
+    }
+    mpRoomId = roomId;
+    mpMyColor = null;
+    lastAppliedMoveTs = 0;
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('mesa', roomId);
+    window.history.replaceState({}, '', url.toString());
+
+    mpRoomRef = db.ref('rooms/' + roomId);
+
+    mpRoomRef.transaction((room) => {
+      if (!room || (room.white && room.black && room.white.uid !== mpUid && room.black.uid !== mpUid)) {
+        return {
+          white: { uid: mpUid, name: avatarState.name, tier: getRankInfo().tier },
+          black: null,
+          stake: stake,
+          turn: 'white',
+          lastMove: null,
+          chat: null,
+          createdAt: Date.now()
+        };
+      }
+      if (room.white && room.white.uid === mpUid) return room;
+      if (room.black && room.black.uid === mpUid) return room;
+      if (!room.white) {
+        room.white = { uid: mpUid, name: avatarState.name, tier: getRankInfo().tier };
+      } else if (!room.black) {
+        room.black = { uid: mpUid, name: avatarState.name, tier: getRankInfo().tier };
+      }
+      return room;
+    });
+
+    mpRoomListener = mpRoomRef.on('value', (snap) => {
+      const room = snap.val();
+      if (!room) return;
+
+      const prevColor = mpMyColor;
+      if (room.white && room.white.uid === mpUid) mpMyColor = 'white';
+      else if (room.black && room.black.uid === mpUid) mpMyColor = 'black';
+      else mpMyColor = 'spectator';
+
+      updateMultiplayerHudBar(room);
+
+      const opp = mpMyColor === 'white' ? room.black : room.white;
+      const oppName = opp ? opp.name : 'Aguardando 2º jogador...';
+
+      // Abre o tabuleiro assim que entrar na sala
+      if (!prevColor && mpMyColor !== 'spectator') {
+        launchMatch({
+          type: 'firebase_pvp',
+          opponentName: oppName,
+          opponentTier: opp ? opp.tier : 1,
+          stake: room.stake || 0,
+          modeLabel: `🌐 Sala ${roomId} (${mpMyColor === 'white' ? 'Brancas' : 'Pretas'})`
+        });
+      }
+
+      if (opp && document.getElementById('matchOpponentBadge')) {
+        document.getElementById('matchOpponentBadge').textContent = `🌐 ${opp.name}`;
+      }
+
+      // Atualiza texto do turno mostrando qual cor você controla
+      if (document.getElementById('turnIndicator') && lastMatchConfig.type === 'firebase_pvp') {
+        const isMyTurn = currentTurn === mpMyColor;
+        document.getElementById('turnIndicator').textContent = isMyTurn
+          ? `Sua vez (${mpMyColor === 'white' ? 'Brancas' : 'Pretas'})`
+          : `Vez de ${oppName}`;
+      }
+
+      // Aplica lance recebido do outro celular
+      if (room.lastMove && room.lastMove.by !== mpUid && room.lastMove.ts > lastAppliedMoveTs) {
+        lastAppliedMoveTs = room.lastMove.ts;
+        const m = room.lastMove;
+        const legalList = legalMovesMap.get(`${m.fr},${m.fc}`) || [];
+        const matched = legalList.find((x) => x.r === m.tr && x.c === m.tc) || {
+          from: { r: m.fr, c: m.fc },
+          r: m.tr,
+          c: m.tc,
+          capture: m.capture || null
+        };
+        executeMove(m.fr, m.fc, matched, true);
+      }
+    });
+  }
+
+  // 3. INTERCEPTA CLIQUES E MOVIMENTOS PARA SINCRONIZAR OS DOIS CELULARES
+  if (typeof handleSquareClick === 'function') {
+    const _origHandleSquareClick = handleSquareClick;
+    handleSquareClick = function (r, c) {
+      if (lastMatchConfig.type === 'firebase_pvp') {
+        if (matchSettled) return;
+        if (mpMyColor !== 'white' && mpMyColor !== 'black') {
+          showToast('Você está assistindo esta mesa como espectador.');
+          return;
+        }
+        if (currentTurn !== mpMyColor) {
+          showToast('Aguarde o movimento do adversário!');
+          return;
+        }
+        const moveTarget = validMovesForSelected.find((m) => m.r === r && m.c === c);
+        if (selectedSquare && moveTarget) {
+          executeMove(selectedSquare.r, selectedSquare.c, moveTarget, false);
+          return;
+        }
+        if (mustContinueCaptureFrom && (mustContinueCaptureFrom.r !== r || mustContinueCaptureFrom.c !== c)) {
+          showToast('Continue a captura múltipla com a mesma peça!');
+          return;
+        }
+        const cell = boardState[r][c];
+        if (cell && cell.color === mpMyColor) {
+          const legal = legalMovesMap.get(`${r},${c}`) || [];
+          if (legal.length === 0) {
+            showToast('Peça bloqueada (há captura obrigatória/maioria).');
+            return;
+          }
+          selectedSquare = { r, c };
+          validMovesForSelected = legal;
+          renderBoard();
+        }
+        return;
+      }
+      _origHandleSquareClick(r, c);
+    };
+  }
+
+  if (typeof executeMove === 'function') {
+    const _origExecuteMove = executeMove;
+    executeMove = function (fr, fc, move, isRemote = false) {
+      // Se for partida Firebase e movimento local, envia para o banco em tempo real
+      if (lastMatchConfig.type === 'firebase_pvp' && !isRemote && mpRoomRef) {
+        mpRoomRef.update({
+          lastMove: {
+            by: mpUid,
+            fr: fr,
+            fc: fc,
+            tr: move.r,
+            tc: move.c,
+            capture: move.capture || null,
+            ts: Date.now()
+          }
+        });
+      }
+
+      _origExecuteMove(fr, fc, move);
+
+      // Impede o robô local de jogar quando a partida é PvP online pelo Firebase
+      if (lastMatchConfig.type === 'firebase_pvp') {
+        setTimeout(() => {
+          if (document.getElementById('turnIndicator')) {
+            const isMyTurn = currentTurn === mpMyColor;
+            document.getElementById('turnIndicator').textContent = isMyTurn
+              ? `Sua vez (${mpMyColor === 'white' ? 'Brancas' : 'Pretas'})`
+              : `Aguardando oponente...`;
+          }
+        }, 250);
+      }
+    };
+  }
+
+  // Impede o robô automático de rodar em partidas Firebase PvP
+  if (typeof runBotTurn === 'function') {
+    const _origRunBotTurn = runBotTurn;
+    runBotTurn = function () {
+      if (lastMatchConfig.type === 'firebase_pvp') return;
+      _origRunBotTurn();
+    };
+  }
+
+  // Libera seleção de peças pretas na renderização quando o jogador é Pretas no PvP
+  if (typeof renderBoard === 'function') {
+    const _origRenderBoard = renderBoard;
+    renderBoard = function () {
+      _origRenderBoard();
+      if (lastMatchConfig.type === 'firebase_pvp' && mpMyColor === 'black' && currentTurn === 'black' && !matchSettled) {
+        const squares = document.querySelectorAll('#board .square');
+        legalMovesMap.forEach((moves, key) => {
+          if (moves[0] && moves[0].capture) {
+            const [r, c] = key.split(',').map(Number);
+            const idx = r * 8 + c;
+            if (squares[idx]) squares[idx].classList.add('must-capture-piece');
+          }
+        });
+      }
+    };
+  }
+
+  // Conecta o botão "Sentar na Mesa" e "Rápida (Online)" às salas reais do Firebase
+  if (typeof interactPlaza === 'function') {
+    const _origInteractPlaza = interactPlaza;
+    interactPlaza = function () {
+      if (nearbyTableObj) {
+        joinMultiplayerRoom('mesa_' + nearbyTableObj.id, nearbyTableObj.stake);
+        showToast(`🌐 Entrando na ${nearbyTableObj.label} online...`);
+      } else {
+        _origInteractPlaza();
+      }
+    };
+  }
+
+  if (typeof startQuickMatch === 'function') {
+    const _origStartQuickMatch = startQuickMatch;
+    startQuickMatch = function (type = 'bot', quickStake = 0, tableTitle = '') {
+      if (type === 'online') {
+        const code = 'sala_' + Math.floor(1000 + Math.random() * 9000);
+        joinMultiplayerRoom(code, quickStake);
+        showToast('🔗 Sala criada! Clique em "Convidar" no topo e mande o link no WhatsApp.');
+        return;
+      }
+      _origStartQuickMatch(type, quickStake, tableTitle);
+    };
+  }
+
+  // Barra discreta no topo para copiar link da sala e ver quantos jogadores estão online
+  function updateMultiplayerHudBar(room) {
+    let bar = document.getElementById('firebaseLivePill');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'firebaseLivePill';
+      bar.style.cssText = 'position:fixed;bottom:10px;right:12px;z-index:80;background:rgba(15,23,42,0.94);border:1.5px solid #38bdf8;color:#e0f2fe;padding:5px 10px;border-radius:999px;font:700 11px sans-serif;display:flex;align-items:center;gap:7px;box-shadow:0 6px 18px rgba(0,0,0,0.55);';
+      document.body.appendChild(bar);
+    }
+
+    const totalOnline = Object.keys(onlinePlazaPlayers).length + 1;
+    const activeRoom = mpRoomId || 'praça';
+    bar.innerHTML = `
+      <span style="color:#4ade80;">● ${totalOnline} online</span>
+      <span>• Sala: <strong>${activeRoom}</strong></span>
+      <button type="button" id="copyInviteBtn" style="background:#38bdf8;color:#082f49;border:none;border-radius:999px;padding:3px 9px;font-weight:900;font-size:11px;cursor:pointer;">
+        🔗 Convidar
+      </button>
+    `;
+
+    document.getElementById('copyInviteBtn').onclick = function () {
+      if (!mpRoomId) {
+        const autoRoom = 'sala_' + Math.floor(1000 + Math.random() * 9000);
+        joinMultiplayerRoom(autoRoom, 0);
+      }
+      navigator.clipboard.writeText(window.location.href);
+      this.textContent = '✅ Link copiado!';
+      showToast('Link da sala copiado! Cole no WhatsApp para o 2º jogador entrar.');
+      setTimeout(() => { this.textContent = '🔗 Convidar'; }, 2500);
+    };
+  }
+
+  // Se alguém abrir o link já com ?mesa=..., entra direto na sala do amigo
+  const initialMesa = new URLSearchParams(window.location.search).get('mesa');
+  if (initialMesa) {
+    setTimeout(() => {
+      joinMultiplayerRoom(initialMesa, 0);
+    }, 500);
+  } else {
+    updateMultiplayerHudBar();
+  }
+})();
+</script>
 </body>
 </html>
